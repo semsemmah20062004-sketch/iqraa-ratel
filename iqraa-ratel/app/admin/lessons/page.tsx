@@ -1,3 +1,4 @@
+
 import { requireAdmin } from "@/lib/admin";
 import { saveVideoAction, saveLiveSessionAction } from "@/lib/admin-actions";
 
@@ -18,17 +19,43 @@ export default async function AdminLessonsPage() {
       <div>
         <h1 className="text-2xl font-bold">إدارة الدروس</h1>
         <p className="mt-2 text-sm text-gray-500">
-          إضافة وإدارة فيديوهات التجويد ومواعيد الحصص المباشرة.
+          إضافة فيديوهات التجويد من يوتيوب وإدارة الحصص المباشرة.
         </p>
       </div>
 
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
-        <h2 className="mb-5 text-xl font-bold">إضافة درس مسجل</h2>
+        <h2 className="mb-5 text-xl font-bold">إضافة درس مسجل من YouTube</h2>
         <form action={saveVideoAction} className="grid gap-4">
-          <input name="title" required placeholder="عنوان الدرس" className="rounded-xl border p-3" />
-          <textarea name="description" placeholder="وصف الدرس" className="rounded-xl border p-3" />
-          <input name="provider_video_id" required placeholder="معرّف الفيديو من Bunny" className="rounded-xl border p-3" />
-          <input name="thumbnail_url" type="url" placeholder="رابط صورة الدرس (اختياري)" className="rounded-xl border p-3" />
+          <input
+            name="title"
+            required
+            placeholder="عنوان الدرس"
+            className="rounded-xl border p-3"
+          />
+
+          <textarea
+            name="description"
+            placeholder="وصف الدرس"
+            className="rounded-xl border p-3"
+          />
+
+          <label className="grid gap-2">
+            رابط فيديو YouTube
+            <input
+              name="youtube_url"
+              type="url"
+              required
+              placeholder="https://www.youtube.com/watch?v=..."
+              className="rounded-xl border p-3"
+            />
+          </label>
+
+          <input
+            name="thumbnail_url"
+            type="url"
+            placeholder="رابط صورة الدرس (اختياري)"
+            className="rounded-xl border p-3"
+          />
 
           <div>
             <p className="mb-2 font-semibold">الباقات التي يمكنها مشاهدة الدرس</p>
@@ -46,6 +73,7 @@ export default async function AdminLessonsPage() {
             <input type="checkbox" name="published" />
             نشر الدرس للطلاب
           </label>
+
           <button className="rounded-xl bg-green-700 p-3 font-bold text-white">
             حفظ الدرس
           </button>
@@ -57,14 +85,17 @@ export default async function AdminLessonsPage() {
         <form action={saveLiveSessionAction} className="grid gap-4">
           <input name="title" required placeholder="عنوان الحصة" className="rounded-xl border p-3" />
           <textarea name="description" placeholder="وصف الحصة" className="rounded-xl border p-3" />
+
           <label className="grid gap-2">
             موعد الحصة
             <input name="starts_at" type="datetime-local" required className="rounded-xl border p-3" />
           </label>
+
           <label className="grid gap-2">
             مدة الحصة بالدقائق
             <input name="duration_minutes" type="number" min="1" defaultValue="30" required className="rounded-xl border p-3" />
           </label>
+
           <input name="meeting_url" type="url" required placeholder="رابط دخول الحصة" className="rounded-xl border p-3" />
 
           <div>
@@ -83,6 +114,7 @@ export default async function AdminLessonsPage() {
             <input type="checkbox" name="published" defaultChecked />
             نشر الحصة
           </label>
+
           <button className="rounded-xl bg-green-700 p-3 font-bold text-white">
             حفظ الحصة
           </button>
