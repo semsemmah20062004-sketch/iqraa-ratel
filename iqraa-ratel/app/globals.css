@@ -194,3 +194,86 @@ img, svg { max-width: 100%; }
 .proof img { width: 100%; height: auto; border: 1px solid var(--gold); border-radius: 4px; display: block; }
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
 @media (max-width: 760px) { .pay-row { grid-template-columns: 1fr; } }
+
+/* Admin packages page */
+.package-admin-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.package-admin-card,
+.package-add-card {
+  display: grid;
+  gap: 1.3rem;
+  padding: 2rem;
+  border-radius: 14px;
+  box-shadow: 0 5px 20px rgba(7, 33, 26, 0.07);
+}
+
+.package-admin-card h2,
+.package-add-card h2 {
+  font-size: 1.55rem;
+  margin: 0;
+  padding-bottom: .8rem;
+  border-bottom: 1px solid var(--gold-light);
+}
+
+.package-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.1rem;
+  align-items: end;
+}
+
+.package-fields label {
+  display: grid;
+  gap: .4rem;
+}
+
+.package-fields input,
+.package-fields select {
+  width: 100%;
+  min-width: 0;
+  min-height: 46px;
+}
+
+.package-active {
+  margin-top: .3rem;
+}
+
+.package-save {
+  justify-self: start;
+  min-width: 150px;
+  margin-top: .5rem;
+}
+
+.package-add-card {
+  margin-top: 2.5rem;
+  background: var(--ivory-2);
+}
+
+.package-add-card > p {
+  margin: 0;
+}
+
+@media (max-width: 800px) {
+  .package-admin-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .package-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .package-admin-card,
+  .package-add-card {
+    padding: 1.2rem;
+  }
+
+  .package-save {
+    width: 100%;
+  }
+}
