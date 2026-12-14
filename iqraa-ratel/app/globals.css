@@ -1,3 +1,4 @@
+
 :root {
   --green-950: #07211a;
   --green-900: #0a2a21;
@@ -189,7 +190,24 @@ img, svg { max-width: 100%; }
 .form-grid { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); align-items: end; }
 .form .check { display: flex; align-items: center; gap: .5rem; }
 .form .check input { width: 1.1rem; height: 1.1rem; }
-.sub-row { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); align-items: end; margin-top: .8rem; }
+
+/* تعديل خانات الاشتراك: كل خانة في سطر مستقل لمنع التداخل */
+.sub-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  margin-top: 1rem;
+  width: 100%;
+}
+.sub-row label,
+.sub-row label input {
+  width: 100%;
+  min-width: 0;
+}
+.sub-row button {
+  width: 100%;
+}
+
 .pay-row { display: grid; grid-template-columns: 1fr 220px; gap: 1.5rem; align-items: start; }
 .proof img { width: 100%; height: auto; border: 1px solid var(--gold); border-radius: 4px; display: block; }
 .actions { display: flex; gap: .6rem; flex-wrap: wrap; }
