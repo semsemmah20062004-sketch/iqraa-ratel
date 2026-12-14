@@ -60,3 +60,151 @@ export async function saveSettingsAction(fd: FormData) {
   await supabase.from("settings").upsert(rows);
   revalidatePath("/", "layout");
 }
+
+export async function saveVideoAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const title = String(fd.get("title") ?? "").trim();
+  const description = String(fd.get("description") ?? "").trim();
+  const providerVideoId = String(fd.get("provider_video_id") ?? "").trim();
+  const thumbnailUrl = String(fd.get("thumbnail_url") ?? "").trim();
+  const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
+
+  if (!title || !providerVideoId || !packageIds.length) {
+    throw new Error("أكملي بيانات الدرس واختاري الباقة.");
+  }
+
+  if (thumbnailUrl && !/^https:\/\//i.test(thumbnailUrl)) {
+    throw new Error("رابط الصورة يجب أن يبدأ بـ https://");
+  }
+
+  const { data: allowedPackages, error: packageError } = await supabase
+    .from("packages")
+    .select("id")
+    .in("id", packageIds)
+    .eq("active", true)
+    .eq("category", "tajweed_recorded");
+
+  if (packageError) throw packageError;
+  if (!allowedPackages || allowedPackages.length !== packageIds.length) {
+    throw new Error("اختيار الباقات غير صحيح.");
+  }
+
+  const { data: video, error } = await supabase
+    .from("videos")
+    .insert({
+      title,
+      description,
+      category: "tajweed",
+      provider_video_id: providerVideoId,
+      thumbnail_url: thumbnailUrl || null,
+      published: fd.get("published") === "on",
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  const { error: linkError } = await supabase
+    .from("video_packages")
+    .insert(packageIds.map((package_id) => ({
+      video_id: video.id,
+      package_id,
+    })));
+
+  if (linkError) {
+    await supabase.from("videos").delete().eq("id", video.id);
+    throw linkError;
+  }
+
+  revalidatePath("/admin/lessons");
+  revalidatePath("/tajweed");
+}
+
+export async function saveLiveSessionAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+
+  const title = String(fd.get("title") ?? "").trim();
+  const description = String(fd.get("description") ?? "").trim();
+  const startsAt = String(fd.get("starts_at") ?? "");
+  const duration = Number(fd.get("duration_minutes"));
+  const meetingUrl = String(fd.get("meeting_url") ?? "").trim();
+  const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
+
+  if (!title || !startsAt || !meetingUrl || !packageIds.length) {
+    throw new Error("أكملي بيانات الحصة واختاري الباقة.");
+  }
+
+  if (!Number.isInteger(duration) || duration < 1 || duration > 300) {
+    throw new Error("مدة الحصة غير صحيحة.");
+  }
+
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(meetingUrl);
+  } catch {
+    throw new Error("رابط الحصة غير صحيح.");
+  }
+
+  if (parsedUrl.protocol !== "https:") {
+    throw new Error("رابط الحصة يجب أن يبدأ بـ https://");
+  }
+
+  const date = new Date(`${startsAt}:00+02:00`);
+  if (Number.isNaN(date.getTime())) {
+    throw new Error("موعد الحصة غير صحيح.");
+  }
+
+  const { data: allowedPackages, error: packageError } = await supabase
+    .from("packages")
+    .select("id")
+    .in("id", packageIds)
+    .eq("active", true)
+    .eq("category", "tajweed_live");
+
+  if (packageError) throw packageError;
+  if (!allowedPackages || allowedPackages.length !== packageIds.length) {
+    throw new Error("اختيار الباقات غير صحيح.");
+  }
+
+  const { data: session, error } = await supabase
+    .from("live_sessions")
+    .insert({
+      title,
+      description,
+      starts_at: date.toISOString(),
+      duration_minutes: duration,
+      published: fd.get("published") === "on",
+    })
+    .select("id")
+    .single();
+
+  if (error) throw error;
+
+  const { error: packagesError } = await supabase
+    .from("live_session_packages")
+    .insert(packageIds.map((package_id) => ({
+      session_id: session.id,
+      package_id,
+    })));
+
+  if (packagesError) {
+    await supabase.from("live_sessions").delete().eq("id", session.id);
+    throw packagesError;
+  }
+
+  const { error: linkError } = await supabase
+    .from("live_session_links")
+    .insert({
+      session_id: session.id,
+      url: meetingUrl,
+    });
+
+  if (linkError) {
+    await supabase.from("live_sessions").delete().eq("id", session.id);
+    throw linkError;
+  }
+
+  revalidatePath("/admin/lessons");
+  revalidatePath("/tajweed");
+}
