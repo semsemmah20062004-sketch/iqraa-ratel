@@ -5,60 +5,112 @@ import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 
 const CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live"];
-const num = (v: FormDataEntryValue | null) => (v === null || String(v).trim() === "" ? null : Number(v));
+
+const num = (v: FormDataEntryValue | null) =>
+  v === null || String(v).trim() === "" ? null : Number(v);
 
 export async function savePackageAction(fd: FormData) {
   const { supabase } = await requireAdmin();
+
   const id = String(fd.get("id") ?? "");
   const price = Number(fd.get("price_egp"));
   const category = String(fd.get("category") ?? "");
   const name = String(fd.get("name") ?? "").trim();
+
   if (!name || !(price >= 0) || !CATS.includes(category)) return;
+
   const sessions = num(fd.get("sessions"));
+
   const row = {
-    name, category, price_egp: price,
+    name,
+    category,
+    price_egp: price,
     sessions: sessions && sessions > 0 ? Math.floor(sessions) : null,
     session_minutes: num(fd.get("session_minutes")),
     description: String(fd.get("description") ?? "").trim(),
     active: fd.get("active") === "on",
     sort_order: Number(fd.get("sort_order") ?? 0) || 0,
   };
-  if (id) await supabase.from("packages").update(row).eq("id", id);
-  else await supabase.from("packages").insert(row);
+
+  if (id) {
+    await supabase.from("packages").update(row).eq("id", id);
+  } else {
+    await supabase.from("packages").insert(row);
+  }
+
   revalidatePath("/", "layout");
 }
 
 export async function reviewPaymentAction(fd: FormData) {
   const { supabase } = await requireAdmin();
+
   const id = String(fd.get("id") ?? "");
   const decision = String(fd.get("decision") ?? "");
-  if (!id || !["approved", "rejected"].includes(decision)) return;
+
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    throw new Error("رقم طلب الدفع غير صالح.");
+  }
+
+  if (!["approved", "rejected"].includes(decision)) {
+    throw new Error("قرار المراجعة غير صالح.");
+  }
+
   const note = String(fd.get("note") ?? "").trim() || null;
-  await supabase.from("payments").update({ status: decision, admin_note: note }).eq("id", id).eq("status", "pending");
+
+  const { data, error } = await supabase
+    .from("payments")
+    .update({
+      status: decision,
+      admin_note: note,
+    })
+    .eq("id", id)
+    .eq("status", "pending")
+    .select("id, status");
+
+  if (error) {
+    throw new Error(`فشل تحديث الدفع: ${error.message}`);
+  }
+
+  if (!data || data.length === 0) {
+    throw new Error("لم يتم تعديل الطلب. راجعي حالة الطلب وصلاحيات الحساب.");
+  }
+
   revalidatePath("/admin/payments");
   revalidatePath("/admin");
+  revalidatePath("/subscriptions");
 }
 
 export async function saveSubscriptionAction(fd: FormData) {
   const { supabase } = await requireAdmin();
+
   const id = String(fd.get("id") ?? "");
   if (!id) return;
+
   const total = num(fd.get("sessions_total"));
   const used = Number(fd.get("sessions_used") ?? 0);
-  await supabase.from("subscriptions").update({
-    active: fd.get("active") === "on",
-    sessions_total: total && total > 0 ? Math.floor(total) : null,
-    sessions_used: used >= 0 ? Math.floor(used) : 0,
-  }).eq("id", id);
+
+  await supabase
+    .from("subscriptions")
+    .update({
+      active: fd.get("active") === "on",
+      sessions_total: total && total > 0 ? Math.floor(total) : null,
+      sessions_used: used >= 0 ? Math.floor(used) : 0,
+    })
+    .eq("id", id);
+
   revalidatePath("/admin/students");
 }
 
 export async function saveSettingsAction(fd: FormData) {
   const { supabase } = await requireAdmin();
+
   const rows = ["instapay", "instapay_name", "whatsapp"].map((key) => ({
-    key, value: String(fd.get(key) ?? "").trim().slice(0, 200),
+    key,
+    value: String(fd.get(key) ?? "").trim().slice(0, 200),
   }));
+
   await supabase.from("settings").upsert(rows);
+
   revalidatePath("/", "layout");
 }
 
@@ -76,14 +128,18 @@ export async function saveVideoAction(fd: FormData) {
   }
 
   let videoId = "";
+
   try {
     const url = new URL(youtubeUrl);
     const host = url.hostname.replace(/^www\./, "");
 
     if (host === "youtu.be") {
       videoId = url.pathname.split("/").filter(Boolean)[0] ?? "";
-    } else if (["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)) {
+    } else if (
+      ["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)
+    ) {
       videoId = url.searchParams.get("v") ?? "";
+
       if (!videoId) {
         videoId = url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ?? "";
       }
@@ -108,6 +164,7 @@ export async function saveVideoAction(fd: FormData) {
     .eq("category", "tajweed_recorded");
 
   if (packageError) throw packageError;
+
   if (!allowedPackages || allowedPackages.length !== packageIds.length) {
     throw new Error("اختيار الباقات غير صحيح.");
   }
@@ -119,7 +176,8 @@ export async function saveVideoAction(fd: FormData) {
       description,
       category: "tajweed",
       provider_video_id: videoId,
-      thumbnail_url: thumbnailUrl || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+      thumbnail_url:
+        thumbnailUrl || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
       published: fd.get("published") === "on",
     })
     .select("id")
@@ -129,10 +187,12 @@ export async function saveVideoAction(fd: FormData) {
 
   const { error: linkError } = await supabase
     .from("video_packages")
-    .insert(packageIds.map((package_id) => ({
-      video_id: video.id,
-      package_id,
-    })));
+    .insert(
+      packageIds.map((package_id) => ({
+        video_id: video.id,
+        package_id,
+      }))
+    );
 
   if (linkError) {
     await supabase.from("videos").delete().eq("id", video.id);
@@ -162,6 +222,7 @@ export async function saveLiveSessionAction(fd: FormData) {
   }
 
   let parsedUrl: URL;
+
   try {
     parsedUrl = new URL(meetingUrl);
   } catch {
@@ -173,6 +234,7 @@ export async function saveLiveSessionAction(fd: FormData) {
   }
 
   const date = new Date(`${startsAt}:00+02:00`);
+
   if (Number.isNaN(date.getTime())) {
     throw new Error("موعد الحصة غير صحيح.");
   }
@@ -185,6 +247,7 @@ export async function saveLiveSessionAction(fd: FormData) {
     .eq("category", "tajweed_live");
 
   if (packageError) throw packageError;
+
   if (!allowedPackages || allowedPackages.length !== packageIds.length) {
     throw new Error("اختيار الباقات غير صحيح.");
   }
@@ -205,10 +268,12 @@ export async function saveLiveSessionAction(fd: FormData) {
 
   const { error: packagesError } = await supabase
     .from("live_session_packages")
-    .insert(packageIds.map((package_id) => ({
-      session_id: session.id,
-      package_id,
-    })));
+    .insert(
+      packageIds.map((package_id) => ({
+        session_id: session.id,
+        package_id,
+      }))
+    );
 
   if (packagesError) {
     await supabase.from("live_sessions").delete().eq("id", session.id);
