@@ -1,3 +1,4 @@
+
 "use server";
 
 import { revalidatePath } from "next/cache";
@@ -66,12 +67,33 @@ export async function saveVideoAction(fd: FormData) {
 
   const title = String(fd.get("title") ?? "").trim();
   const description = String(fd.get("description") ?? "").trim();
-  const providerVideoId = String(fd.get("provider_video_id") ?? "").trim();
+  const youtubeUrl = String(fd.get("youtube_url") ?? "").trim();
   const thumbnailUrl = String(fd.get("thumbnail_url") ?? "").trim();
   const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
 
-  if (!title || !providerVideoId || !packageIds.length) {
+  if (!title || !youtubeUrl || !packageIds.length) {
     throw new Error("أكملي بيانات الدرس واختاري الباقة.");
+  }
+
+  let videoId = "";
+  try {
+    const url = new URL(youtubeUrl);
+    const host = url.hostname.replace(/^www\./, "");
+
+    if (host === "youtu.be") {
+      videoId = url.pathname.split("/").filter(Boolean)[0] ?? "";
+    } else if (["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)) {
+      videoId = url.searchParams.get("v") ?? "";
+      if (!videoId) {
+        videoId = url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ?? "";
+      }
+    }
+  } catch {
+    throw new Error("رابط يوتيوب غير صحيح.");
+  }
+
+  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+    throw new Error("تأكدي إنك حطيتي رابط فيديو يوتيوب صحيح.");
   }
 
   if (thumbnailUrl && !/^https:\/\//i.test(thumbnailUrl)) {
@@ -96,8 +118,8 @@ export async function saveVideoAction(fd: FormData) {
       title,
       description,
       category: "tajweed",
-      provider_video_id: providerVideoId,
-      thumbnail_url: thumbnailUrl || null,
+      provider_video_id: videoId,
+      thumbnail_url: thumbnailUrl || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
       published: fd.get("published") === "on",
     })
     .select("id")
