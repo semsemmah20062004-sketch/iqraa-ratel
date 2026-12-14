@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import { PACKAGE_GROUPS } from "@/lib/packages";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "تعلّم أحكام التجويد عن بعد",
@@ -9,8 +12,52 @@ export const metadata: Metadata = {
   alternates: { canonical: "/tajweed" },
 };
 
-export default function Tajweed() {
+export default async function Tajweed() {
   const g = PACKAGE_GROUPS.find((x) => x.id === "tajweed")!;
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  let videos: any[] = [];
+  let hasActiveRecordedSubscription = false;
+
+  if (user) {
+    const { data: subscriptions } = await supabase
+      .from("subscriptions")
+      .select("package_id")
+      .eq("student_id", user.id)
+      .eq("active", true);
+
+    const subscribedPackageIds = [...new Set((subscriptions ?? []).map((s) => s.package_id).filter(Boolean))];
+
+    if (subscribedPackageIds.length) {
+      const { data: recordedPackages } = await supabase
+        .from("packages")
+        .select("id")
+        .in("id", subscribedPackageIds)
+        .eq("category", "tajweed_recorded")
+        .eq("active", true);
+
+      const packageIds = (recordedPackages ?? []).map((p) => p.id);
+      hasActiveRecordedSubscription = packageIds.length > 0;
+
+      const { data: mappings } = packageIds.length
+        ? await supabase.from("video_packages").select("video_id,package_id").in("package_id", packageIds)
+        : { data: [] };
+
+      const videoIds = [...new Set((mappings ?? []).map((m) => m.video_id))];
+      if (videoIds.length) {
+        const { data } = await supabase
+          .from("videos")
+          .select("id,title,description,provider_video_id,thumbnail_url")
+          .in("id", videoIds)
+          .eq("published", true)
+          .eq("category", "tajweed")
+          .order("created_at", { ascending: false });
+        videos = data ?? [];
+      }
+    }
+  }
+
   return (
     <>
       <PageHero title="برامج التجويد" lead="تعلّم أحكام التجويد مباشرة مع المعلمة، أو من الفيديوهات المسجّلة." />
@@ -27,8 +74,45 @@ export default function Tajweed() {
             <p><strong>{g.items[1].price} جنيه</strong></p>
           </article>
         </div>
+
         <div className="container" style={{ marginTop: "2rem" }}>
-          <Link href="/signup" className="btn btn-green">ابدأ الاشتراك</Link>
+          <h2>مكتبة دروس التجويد المسجّلة</h2>
+          {!user ? (
+            <div className="framed">
+              <p>سجّلي الدخول بحسابك، وبعد تفعيل اشتراك التجويد المسجّل ستظهر لك الدروس هنا.</p>
+              <Link href="/login" className="btn btn-green">تسجيل الدخول</Link>
+            </div>
+          ) : hasActiveRecordedSubscription && videos.length > 0 ? (
+            <div className="grid grid-2" style={{ marginTop: "1rem" }}>
+              {videos.map((video) => (
+                <article className="framed" key={video.id}>
+                  <h3>{video.title}</h3>
+                  {video.description && <p>{video.description}</p>}
+                  <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", marginTop: "1rem" }}>
+                    <iframe
+                      src={`https://www.youtube-nocookie.com/embed/${video.provider_video_id}`}
+                      title={video.title}
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: "12px" }}
+                    />
+                  </div>
+                </article>
+              ))}
+            </div>
+          ) : hasActiveRecordedSubscription ? (
+            <div className="framed">
+              <p>اشتراكك في التجويد المسجّل فعّال، لكن لا توجد دروس منشورة لهذه الباقة حتى الآن.</p>
+            </div>
+          ) : (
+            <div className="framed">
+              <p>لا توجد دروس متاحة لحسابك حاليًا. اختاري باقة التجويد المسجّل، وستظهر الدروس بعد تفعيل الاشتراك.</p>
+              <Link href="/packages" className="btn btn-gold">عرض الباقات</Link>
+            </div>
+          )}
+          <p style={{ marginTop: "2rem" }}>
+            <Link href="/signup" className="btn btn-green">ابدأ الاشتراك</Link>
+          </p>
         </div>
       </section>
     </>
