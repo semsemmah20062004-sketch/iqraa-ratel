@@ -46,6 +46,7 @@ export async function getPackages(): Promise<DbPackage[]> {
       .from("packages")
       .select("id, category, name, description, price_egp, sessions, session_minutes")
       .eq("active", true)
+      .neq("category", "tajweed_recorded")
       .order("sort_order");
     if (error || !data || data.length === 0) return fallback();
     return data.map((p) => ({ ...p, price_egp: Number(p.price_egp) }));
