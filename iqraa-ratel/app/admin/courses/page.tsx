@@ -3,7 +3,7 @@ import { saveCourseAction, syncCoursePlaylistAction, createCoursesFromPlaylistsA
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string; created?: string; linked?: string }> }) {
+export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string; created?: string; linked?: string; playlists?: string; skipped?: string }> }) {
   const params = await searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: courses }, { data: packages }, { data: videos }, { data: sources }] = await Promise.all([
@@ -22,7 +22,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <p className="mt-2 text-sm text-gray-600">أنشئي كورسًا، اربطيه بباقة التجويد المسجّل، ثم استوردي ترتيب فيديوهاته من قائمة تشغيل يوتيوب. الاستيراد لا ينشر الفيديوهات تلقائيًا.</p>
       </header>
 
-      {params.created !== undefined && (\n        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">تم إنشاء {params.created} كورسات وربط {params.linked ?? "0"} فيديوهات. الكورسات غير منشورة لحين المراجعة.</div>\n      )}\n      {params.sync !== undefined && (
+      {params.created !== undefined && (\n        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">تم إنشاء {params.created} كورسات من أصل {params.playlists ?? "؟"} قائمة تشغيل عامة بالقناة، وربط {params.linked ?? "0"} فيديوهات. تم تخطي {params.skipped ?? "0"} فيديوهات مرتبطة بكورس آخر. الكورسات غير منشورة لحين المراجعة.</div>\n      )}\n      {params.sync !== undefined && (
         <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">
           تمت المزامنة: تم ربط {params.sync} فيديو موجود من أصل {params.total ?? "؟"} فيديو في قائمة التشغيل. لم يتم نشر أي فيديو تلقائيًا.
         </div>
