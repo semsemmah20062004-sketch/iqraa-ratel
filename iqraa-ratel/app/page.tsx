@@ -48,7 +48,6 @@ export default function Home() {
             </p>
             <div className="hero-actions">
               <Link href="/signup" className="btn btn-gold">ابدأ الاشتراك</Link>
-              <Link href="/packages" className="btn btn-ghost">الباقات والأسعار</Link>
             </div>
           </div>
           <figure className="mushaf" style={{ margin: 0 }}>
