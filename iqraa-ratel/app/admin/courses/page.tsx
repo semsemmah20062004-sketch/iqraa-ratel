@@ -1,5 +1,6 @@
 import { requireAdmin } from "@/lib/admin";
 import { saveCourseAction, syncCoursePlaylistAction, createCoursesFromPlaylistsAction } from "@/lib/course-actions";
+import ImportButton from "./import-button";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <h2 className="text-lg font-bold text-green-900">استيراد كل قوائم تشغيل قناة المعلمة</h2>
         <p className="mt-2 text-sm text-green-900">سيتم جلب جميع قوائم التشغيل العامة من قناة المعلمة تلقائيًا، وإنشاء كورس لكل قائمة بعنوانها الأصلي وربط الفيديوهات الموجودة بالمنصة بترتيبها. لن يتم نشر الكورسات أو الفيديوهات تلقائيًا.</p>
         <form action={createCoursesFromPlaylistsAction} className="mt-4">
-          <button className="rounded-xl bg-green-700 px-5 py-3 font-bold text-white">جلب وإنشاء كل كورسات القناة</button>
+          <ImportButton />
         </form>
       </section>
 
