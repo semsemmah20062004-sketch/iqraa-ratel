@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string; created?: string; linked?: string; playlists?: string; skipped?: string }> }) {
   const params = await searchParams;
   const { supabase } = await requireAdmin();
-  const [{ data: courses }, { data: packages }, { data: videos }, { data: sources }] = await Promise.all([
+  const [{ data: courses }, { data: videos }, { data: sources }] = await Promise.all([
     supabase.from("courses").select("*").order("sort_order").order("created_at", { ascending: false }),
     supabase.from("videos").select("id,title,provider_video_id,course_id,published,position").order("youtube_published_at", { ascending: true }),
     supabase.from("course_sources").select("course_id,youtube_playlist_id"),
@@ -44,10 +44,6 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <form action={saveCourseAction} className="grid gap-3">
           <input name="title" required minLength={2} maxLength={200} placeholder="اسم الكورس، مثل: أحكام النون الساكنة والتنوين" className="rounded-xl border p-3" />
           <textarea name="description" placeholder="وصف مختصر للكورس" className="rounded-xl border p-3" />
-          <select name="package_id" required className="rounded-xl border p-3">
-            <option value="">اختاري باقة التجويد المسجّل</option>
-            {(packages ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-          </select>
           <input name="cover_url" type="url" placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />\n          <p className="text-xs text-gray-500">سيكون الكورس ضمن باقة التجويد المسجّل؛ لا يحتاج إلى باقة منفصلة.</p>
           <label className="flex items-center gap-2"><input type="checkbox" name="published" />إظهار الكورس للطلاب بعد تجهيز محتواه</label>
           <button className="rounded-xl bg-green-700 p-3 font-bold text-white">حفظ الكورس</button>
@@ -70,10 +66,6 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
                 <input type="hidden" name="id" value={course.id} />
                 <input name="title" required defaultValue={course.title} className="rounded-xl border p-3" />
                 <textarea name="description" defaultValue={course.description ?? ""} className="rounded-xl border p-3" />
-                <select name="package_id" required defaultValue={course.package_id ?? ""} className="rounded-xl border p-3">
-                  <option value="">اختاري باقة التجويد المسجّل</option>
-                  {(packages ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                </select>
                 <input name="cover_url" type="url" defaultValue={course.cover_url ?? ""} placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />\n                <p className="text-xs text-gray-500">الوصول لهذا الكورس من خلال اشتراك التجويد المسجّل.</p>
                 <label className="flex items-center gap-2"><input type="checkbox" name="published" defaultChecked={course.published} />إظهار الكورس للطلاب</label>
                 <button className="rounded-xl bg-green-700 p-3 font-bold text-white">حفظ بيانات الكورس</button>
