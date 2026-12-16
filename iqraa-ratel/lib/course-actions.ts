@@ -49,7 +49,7 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   if (!key) throw new Error("إعداد YOUTUBE_API_KEY غير موجود في الاستضافة.");
 
   const { data: course, error: courseError } = await supabase
-    .from("courses").select("id").eq("id", courseId).single();
+    .from("courses").select("id,package_id").eq("id", courseId).single();
   if (courseError || !course) throw new Error("الكورس غير موجود.");
   const { data: recordedPackage, error: recordedPackageError } = await supabase
     .from("packages").select("id").eq("category", "tajweed_recorded").eq("active", true).single();
@@ -92,7 +92,7 @@ export async function syncCoursePlaylistAction(fd: FormData) {
         .eq("id", video.id);
       if (updateError) throw updateError;
     }
-    const links = rows.map((video) => ({ video_id: video.id, package_id: recordedPackage.id }));
+    const links = rows.flatMap((video) => [\n      { video_id: video.id, package_id: recordedPackage.id },\n      ...(course.package_id ? [{ video_id: video.id, package_id: course.package_id }] : []),\n    ]);
     const { error: linkError } = await supabase.from("video_packages").upsert(links, { onConflict: "video_id,package_id" });
     if (linkError) throw linkError;
     matched += rows.length;
@@ -148,12 +148,12 @@ export async function createCoursesFromPlaylistsAction() {
   let skipped = 0;
   for (const playlist of channelPlaylists) {
     const playlistId = playlist.id;
-    let courseId: string;
+    let courseId: string;\n    let coursePackageId: string | null = null;
     const { data: existingSource, error: sourceLookupError } = await supabase
       .from("course_sources").select("course_id").eq("youtube_playlist_id", playlistId).maybeSingle();
     if (sourceLookupError) throw sourceLookupError;
     if (existingSource?.course_id) {
-      courseId = existingSource.course_id;
+      courseId = existingSource.course_id;\n      const { data: existingCourse } = await supabase.from("courses").select("package_id").eq("id", courseId).single();\n      coursePackageId = existingCourse?.package_id ?? null;
     } else {
       const { data: course, error: createError } = await supabase.from("courses").insert({
         title: playlist.snippet?.title || "كورس تجويد",
@@ -161,9 +161,9 @@ export async function createCoursesFromPlaylistsAction() {
         package_id: packageId,
         published: false,
         price_approved: false,
-      }).select("id").single();
+      }).select("id,package_id").single();
       if (createError || !course) throw createError || new Error("تعذر إنشاء الكورس.");
-      courseId = course.id;
+      courseId = course.id;\n      coursePackageId = course.package_id ?? null;
       const { error: sourceError } = await supabase.from("course_sources").insert({
         course_id: courseId, youtube_playlist_id: playlistId,
       });
@@ -201,7 +201,7 @@ export async function createCoursesFromPlaylistsAction() {
           .update({ course_id: courseId, position }).eq("id", video.id);
         if (updateError) throw updateError;
         const { error: linkError } = await supabase.from("video_packages").upsert(
-          { video_id: video.id, package_id: packageId }, { onConflict: "video_id,package_id" }
+          [{ video_id: video.id, package_id: packageId }, ...(coursePackageId ? [{ video_id: video.id, package_id: coursePackageId }] : [])], { onConflict: "video_id,package_id" }
         );
         if (linkError) throw linkError;
         linked++;
