@@ -210,47 +210,54 @@ export async function saveLiveSessionAction(fd: FormData) {
   const description = String(fd.get("description") ?? "").trim();
   const startsAt = String(fd.get("starts_at") ?? "");
   const duration = Number(fd.get("duration_minutes"));
-  const meetingUrl = String(fd.get("meeting_url") ?? "").trim();
+  const accessType = String(fd.get("access_type") ?? "group");
+  const studentId = String(fd.get("student_id") ?? "");
   const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
 
-  if (!title || !startsAt || !meetingUrl || !packageIds.length) {
-    throw new Error("أكملي بيانات الحصة واختاري الباقة.");
-  }
-
+  if (!title || !startsAt) throw new Error("أكملي عنوان الحصة وموعدها.");
   if (!Number.isInteger(duration) || duration < 1 || duration > 300) {
     throw new Error("مدة الحصة غير صحيحة.");
   }
 
-  let parsedUrl: URL;
-
-  try {
-    parsedUrl = new URL(meetingUrl);
-  } catch {
-    throw new Error("رابط الحصة غير صحيح.");
-  }
-
-  if (parsedUrl.protocol !== "https:") {
-    throw new Error("رابط الحصة يجب أن يبدأ بـ https://");
-  }
-
   const date = new Date(`${startsAt}:00+02:00`);
-
-  if (Number.isNaN(date.getTime())) {
-    throw new Error("موعد الحصة غير صحيح.");
+  if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
+    throw new Error("اختاري موعداً صحيحاً في المستقبل.");
   }
 
-  const { data: allowedPackages, error: packageError } = await supabase
-    .from("packages")
-    .select("id")
-    .in("id", packageIds)
-    .eq("active", true)
-    .eq("category", "tajweed_live");
-
-  if (packageError) throw packageError;
-
-  if (!allowedPackages || allowedPackages.length !== packageIds.length) {
-    throw new Error("اختيار الباقات غير صحيح.");
+  if (accessType === "individual") {
+    if (!/^[0-9a-f-]{36}$/i.test(studentId)) {
+      throw new Error("اختاري الطالب صاحب الحصة الفردية.");
+    }
+    const { data: activeSubs, error: subsError } = await supabase
+      .from("subscriptions")
+      .select("package_id")
+      .eq("student_id", studentId)
+      .eq("active", true);
+    if (subsError) throw subsError;
+    const ids = [...new Set((activeSubs ?? []).map((s) => s.package_id))];
+    const { data: eligible, error: eligibleError } = ids.length
+      ? await supabase.from("packages").select("id").in("id", ids).eq("active", true).eq("category", "recitation_individual")
+      : { data: [], error: null };
+    if (eligibleError) throw eligibleError;
+    if (!eligible?.length) throw new Error("هذا الطالب لا يملك اشتراك تلاوة فردي فعالاً.");
+  } else if (accessType === "group") {
+    if (!packageIds.length) throw new Error("اختاري باقة واحدة على الأقل للحصة الجماعية.");
+    const { data: allowedPackages, error: packageError } = await supabase
+      .from("packages")
+      .select("id")
+      .in("id", packageIds)
+      .eq("active", true)
+      .in("category", ["recitation_group", "tajweed_live"]);
+    if (packageError) throw packageError;
+    if (!allowedPackages || allowedPackages.length !== packageIds.length) {
+      throw new Error("اختيار باقات الحصة الجماعية غير صحيح.");
+    }
+  } else {
+    throw new Error("نوع الحصة غير صحيح.");
   }
+
+  const roomName = `iqraa-ratel-${crypto.randomUUID().replace(/-/g, "")}`;
+  const meetingUrl = `https://meet.jit.si/${roomName}`;
 
   const { data: session, error } = await supabase
     .from("live_sessions")
@@ -263,35 +270,35 @@ export async function saveLiveSessionAction(fd: FormData) {
     })
     .select("id")
     .single();
-
   if (error) throw error;
-
-  const { error: packagesError } = await supabase
-    .from("live_session_packages")
-    .insert(
-      packageIds.map((package_id) => ({
-        session_id: session.id,
-        package_id,
-      }))
-    );
-
-  if (packagesError) {
-    await supabase.from("live_sessions").delete().eq("id", session.id);
-    throw packagesError;
-  }
 
   const { error: linkError } = await supabase
     .from("live_session_links")
-    .insert({
-      session_id: session.id,
-      url: meetingUrl,
-    });
-
+    .insert({ session_id: session.id, url: meetingUrl });
   if (linkError) {
     await supabase.from("live_sessions").delete().eq("id", session.id);
     throw linkError;
   }
 
+  if (accessType === "individual") {
+    const { error: studentError } = await supabase
+      .from("live_session_students")
+      .insert({ session_id: session.id, student_id: studentId });
+    if (studentError) {
+      await supabase.from("live_sessions").delete().eq("id", session.id);
+      throw studentError;
+    }
+  } else {
+    const { error: packagesError } = await supabase
+      .from("live_session_packages")
+      .insert(packageIds.map((package_id) => ({ session_id: session.id, package_id })));
+    if (packagesError) {
+      await supabase.from("live_sessions").delete().eq("id", session.id);
+      throw packagesError;
+    }
+  }
+
   revalidatePath("/admin/lessons");
-  revalidatePath("/tajweed");
+  revalidatePath("/live");
+  revalidatePath("/dashboard");
 }
