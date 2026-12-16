@@ -16,12 +16,12 @@ export default function YoutubeImportButton() {
 
     try {
       do {
-        const response = await fetch("/api/admin/youtube-import", {
+        const response: Response = await globalThis.fetch("/api/admin/youtube-import", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(pageToken ? { pageToken } : {}),
         });
-        const data = await response.json();
+        const data: { error?: string; scanned?: number; inserted?: number; updated?: number; nextPageToken?: string | null } = await response.json();
         if (!response.ok) throw new Error(data.error || "فشل الاستيراد.");
 
         scanned += Number(data.scanned || 0);
