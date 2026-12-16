@@ -9,7 +9,6 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
   const { supabase } = await requireAdmin();
   const [{ data: courses }, { data: packages }, { data: videos }, { data: sources }] = await Promise.all([
     supabase.from("courses").select("*").order("sort_order").order("created_at", { ascending: false }),
-    supabase.from("packages").select("id,name").eq("active", true).eq("category", "tajweed_recorded").order("sort_order"),
     supabase.from("videos").select("id,title,provider_video_id,course_id,published,position").order("youtube_published_at", { ascending: true }),
     supabase.from("course_sources").select("course_id,youtube_playlist_id"),
   ]);
@@ -20,7 +19,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
     <main dir="rtl" className="space-y-8">
       <header>
         <h1 className="text-2xl font-bold">إدارة كورسات التجويد</h1>
-        <p className="mt-2 text-sm text-gray-600">أنشئي كورسًا، اربطيه بباقة التجويد المسجّل، ثم استوردي ترتيب فيديوهاته من قائمة تشغيل يوتيوب. الاستيراد لا ينشر الفيديوهات تلقائيًا.</p>
+        <p className="mt-2 text-sm text-gray-600">أنشئي كورسات القناة وراجعي محتواها. المشاهدة متاحة للمشتركين في باقة التجويد المسجّل، ولا يتم نشر الكورسات أو الفيديوهات تلقائيًا.</p>
       </header>
 
       <section className="rounded-2xl border border-green-200 bg-green-50 p-5">
@@ -49,7 +48,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
             <option value="">اختاري باقة التجويد المسجّل</option>
             {(packages ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
-          <input name="cover_url" type="url" placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />
+          <input name="cover_url" type="url" placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />\n          <p className="text-xs text-gray-500">سيكون الكورس ضمن باقة التجويد المسجّل؛ لا يحتاج إلى باقة منفصلة.</p>
           <label className="flex items-center gap-2"><input type="checkbox" name="published" />إظهار الكورس للطلاب بعد تجهيز محتواه</label>
           <button className="rounded-xl bg-green-700 p-3 font-bold text-white">حفظ الكورس</button>
         </form>
@@ -75,7 +74,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
                   <option value="">اختاري باقة التجويد المسجّل</option>
                   {(packages ?? []).map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                 </select>
-                <input name="cover_url" type="url" defaultValue={course.cover_url ?? ""} placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />
+                <input name="cover_url" type="url" defaultValue={course.cover_url ?? ""} placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />\n                <p className="text-xs text-gray-500">الوصول لهذا الكورس من خلال اشتراك التجويد المسجّل.</p>
                 <label className="flex items-center gap-2"><input type="checkbox" name="published" defaultChecked={course.published} />إظهار الكورس للطلاب</label>
                 <button className="rounded-xl bg-green-700 p-3 font-bold text-white">حفظ بيانات الكورس</button>
               </form>
