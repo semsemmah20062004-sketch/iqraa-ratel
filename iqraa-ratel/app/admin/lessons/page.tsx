@@ -16,7 +16,7 @@ export default async function AdminLessonsPage() {
       supabase.from("live_sessions").select("*").order("starts_at", { ascending: false }),
     ]);
 
-  const recordedPackages = (packages ?? []).filter((p) => p.category === "tajweed_recorded");
+  const recordedPackages = (packages ?? []).filter((p) => p.category === "course" || p.category === "tajweed_recorded");
 
   return (
     <main dir="rtl" className="space-y-8">
@@ -37,7 +37,7 @@ export default async function AdminLessonsPage() {
           </label>
           <input name="thumbnail_url" type="url" placeholder="رابط صورة الدرس (اختياري)" className="rounded-xl border p-3" />
           <div>
-            <p className="mb-2 font-semibold">الباقات التي يمكنها مشاهدة الدرس</p>
+            <p className="mb-2 font-semibold">قائمة التشغيل التي ينتمي إليها الدرس</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {recordedPackages.map((p) => (
                 <label key={p.id} className="flex items-center gap-2 rounded-lg border p-3">
@@ -64,7 +64,7 @@ export default async function AdminLessonsPage() {
           </label>
           <input name="meeting_url" type="url" required placeholder="رابط دخول الحصة" className="rounded-xl border p-3" />
           <div>
-            <p className="mb-2 font-semibold">الباقات المسموح لها بالحضور</p>
+            <p className="mb-2 font-semibold">قائمة التشغيل المسموح لها بالحضور</p>
             <div className="grid gap-2 sm:grid-cols-2">
               {(packages ?? []).filter((p) => p.category === "tajweed_live").map((p) => (
                 <label key={p.id} className="flex items-center gap-2 rounded-lg border p-3">
