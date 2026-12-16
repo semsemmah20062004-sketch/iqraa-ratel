@@ -22,7 +22,18 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <p className="mt-2 text-sm text-gray-600">أنشئي كورسًا، اربطيه بباقة التجويد المسجّل، ثم استوردي ترتيب فيديوهاته من قائمة تشغيل يوتيوب. الاستيراد لا ينشر الفيديوهات تلقائيًا.</p>
       </header>
 
-      {params.created !== undefined && (\n        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">تم إنشاء {params.created} كورسات من أصل {params.playlists ?? "؟"} قائمة تشغيل عامة بالقناة، وربط {params.linked ?? "0"} فيديوهات. تم تخطي {params.skipped ?? "0"} فيديوهات مرتبطة بكورس آخر. الكورسات غير منشورة لحين المراجعة.</div>\n      )}\n      {params.sync !== undefined && (
+      <section className="rounded-2xl border border-green-200 bg-green-50 p-5">
+        <h2 className="text-lg font-bold text-green-900">استيراد كل قوائم تشغيل قناة المعلمة</h2>
+        <p className="mt-2 text-sm text-green-900">سيتم جلب جميع قوائم التشغيل العامة من قناة المعلمة تلقائيًا، وإنشاء كورس لكل قائمة بعنوانها الأصلي وربط الفيديوهات الموجودة بالمنصة بترتيبها. لن يتم نشر الكورسات أو الفيديوهات تلقائيًا.</p>
+        <form action={createCoursesFromPlaylistsAction} className="mt-4">
+          <button className="rounded-xl bg-green-700 px-5 py-3 font-bold text-white">جلب وإنشاء كل كورسات القناة</button>
+        </form>
+      </section>
+
+      {params.created !== undefined && (
+        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">تم إنشاء {params.created} كورسات من أصل {params.playlists ?? "؟"} قائمة تشغيل عامة بالقناة، وربط {params.linked ?? "0"} فيديوهات. تم تخطي {params.skipped ?? "0"} فيديوهات مرتبطة بكورس آخر. الكورسات غير منشورة لحين المراجعة.</div>
+      )}
+      {params.sync !== undefined && (
         <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">
           تمت المزامنة: تم ربط {params.sync} فيديو موجود من أصل {params.total ?? "؟"} فيديو في قائمة التشغيل. لم يتم نشر أي فيديو تلقائيًا.
         </div>
