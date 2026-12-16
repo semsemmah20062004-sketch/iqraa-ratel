@@ -3,7 +3,8 @@ import { saveCourseAction, syncCoursePlaylistAction } from "@/lib/course-actions
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCoursesPage() {
+export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string }> }) {
+  const params = await searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: courses }, { data: packages }, { data: videos }, { data: sources }] = await Promise.all([
     supabase.from("courses").select("*").order("sort_order").order("created_at", { ascending: false }),
@@ -20,6 +21,12 @@ export default async function AdminCoursesPage() {
         <h1 className="text-2xl font-bold">إدارة كورسات التجويد</h1>
         <p className="mt-2 text-sm text-gray-600">أنشئي كورسًا، اربطيه بباقة التجويد المسجّل، ثم استوردي ترتيب فيديوهاته من قائمة تشغيل يوتيوب. الاستيراد لا ينشر الفيديوهات تلقائيًا.</p>
       </header>
+
+      {params.sync !== undefined && (
+        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">
+          تمت المزامنة: تم ربط {params.sync} فيديو موجود من أصل {params.total ?? "؟"} فيديو في قائمة التشغيل. لم يتم نشر أي فيديو تلقائيًا.
+        </div>
+      )}
 
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
         <h2 className="mb-4 text-xl font-bold">إنشاء كورس جديد</h2>
