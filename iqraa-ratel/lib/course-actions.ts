@@ -107,5 +107,5 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   revalidatePath("/admin/courses");
   revalidatePath("/admin/lessons");
   revalidatePath("/tajweed");
-  return { matched, playlistCount: ids.length };
+  console.info(`Playlist ${playlistId}: ${matched}/${ids.length} existing videos linked to course ${courseId}.`);
 }
