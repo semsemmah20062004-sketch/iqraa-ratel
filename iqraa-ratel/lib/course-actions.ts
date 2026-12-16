@@ -122,3 +122,101 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   revalidatePath("/tajweed");
   redirect(`/admin/courses?sync=${matched}&total=${ids.length}`);
 }
+
+
+const CHANNEL_PLAYLISTS = [
+  "PLVu7SqVVlUnk",
+  "PLd6pT0auh4sg",
+  "PLp-JlCxrDChH4RsNe12ZQEWVREh4snHBq",
+  "PLp-JlCxrDChEgwN_ID86Tq-X4y9uHLhI0",
+  "PLp-JlCxrDChFGNViaqgBwJSjNiLe6cm7z",
+];
+
+export async function createCoursesFromPlaylistsAction() {
+  const { supabase } = await requireAdmin();
+  const key = process.env.YOUTUBE_API_KEY;
+  if (!key) throw new Error("إعداد YOUTUBE_API_KEY غير موجود في الاستضافة.");
+
+  const { data: packages, error: packageError } = await supabase
+    .from("packages").select("id").eq("category", "tajweed_recorded").eq("active", true);
+  if (packageError) throw packageError;
+  if (!packages || packages.length !== 1) throw new Error("يجب وجود باقة تجويد مسجّل نشطة واحدة فقط لإسناد الكورسات تلقائيًا.");
+  const packageId = packages[0].id;
+
+  let created = 0;
+  let linked = 0;
+  for (const playlistId of CHANNEL_PLAYLISTS) {
+    const metadataUrl = new URL("https://www.googleapis.com/youtube/v3/playlists");
+    metadataUrl.searchParams.set("part", "snippet");
+    metadataUrl.searchParams.set("id", playlistId);
+    metadataUrl.searchParams.set("key", key);
+    const metadataResponse = await fetch(metadataUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+    const metadata = await metadataResponse.json();
+    if (!metadataResponse.ok) throw new Error(metadata?.error?.message || "تعذر قراءة اسم قائمة تشغيل يوتيوب.");
+    const playlist = metadata.items?.[0];
+    if (!playlist) continue;
+
+    let courseId: string;
+    const { data: existingSource, error: sourceLookupError } = await supabase
+      .from("course_sources").select("course_id").eq("youtube_playlist_id", playlistId).maybeSingle();
+    if (sourceLookupError) throw sourceLookupError;
+    if (existingSource?.course_id) {
+      courseId = existingSource.course_id;
+    } else {
+      const { data: course, error: createError } = await supabase.from("courses").insert({
+        title: playlist.snippet?.title || "كورس تجويد",
+        description: playlist.snippet?.description || "",
+        package_id: packageId,
+        published: false,
+        price_approved: false,
+      }).select("id").single();
+      if (createError || !course) throw createError || new Error("تعذر إنشاء الكورس.");
+      courseId = course.id;
+      const { error: sourceError } = await supabase.from("course_sources").insert({
+        course_id: courseId, youtube_playlist_id: playlistId,
+      });
+      if (sourceError) throw sourceError;
+      created++;
+    }
+
+    const ids: string[] = [];
+    let pageToken = "";
+    for (let page = 0; page < 20; page++) {
+      const itemsUrl = new URL("https://www.googleapis.com/youtube/v3/playlistItems");
+      itemsUrl.searchParams.set("part", "contentDetails");
+      itemsUrl.searchParams.set("playlistId", playlistId);
+      itemsUrl.searchParams.set("maxResults", "50");
+      itemsUrl.searchParams.set("key", key);
+      if (pageToken) itemsUrl.searchParams.set("pageToken", pageToken);
+      const response = await fetch(itemsUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body?.error?.message || "تعذر قراءة فيديوهات قائمة التشغيل.");
+      ids.push(...(body.items ?? []).map((item: any) => item.contentDetails?.videoId).filter(Boolean));
+      pageToken = body.nextPageToken ?? "";
+      if (!pageToken) break;
+    }
+    if (pageToken) throw new Error("إحدى قوائم التشغيل تتجاوز 1000 فيديو.");
+    for (let start = 0; start < ids.length; start += 100) {
+      const batch = ids.slice(start, start + 100);
+      const { data: videos, error: videosError } = await supabase.from("videos")
+        .select("id,provider_video_id,course_id").in("provider_video_id", batch);
+      if (videosError) throw videosError;
+      const rows = videos ?? [];
+      for (const video of rows) {
+        if (video.course_id && video.course_id !== courseId) continue;
+        const position = start + batch.indexOf(video.provider_video_id ?? "") + 1;
+        const { error: updateError } = await supabase.from("videos")
+          .update({ course_id: courseId, position }).eq("id", video.id);
+        if (updateError) throw updateError;
+        const { error: linkError } = await supabase.from("video_packages").upsert(
+          { video_id: video.id, package_id: packageId }, { onConflict: "video_id,package_id" }
+        );
+        if (linkError) throw linkError;
+        linked++;
+      }
+    }
+  }
+  revalidatePath("/admin/courses");
+  revalidatePath("/tajweed");
+  redirect(`/admin/courses?created=${created}&linked=${linked}`);
+}
