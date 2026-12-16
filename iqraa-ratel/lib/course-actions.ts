@@ -124,13 +124,7 @@ export async function syncCoursePlaylistAction(fd: FormData) {
 }
 
 
-const CHANNEL_PLAYLISTS = [
-  "PLVu7SqVVlUnk",
-  "PLd6pT0auh4sg",
-  "PLp-JlCxrDChH4RsNe12ZQEWVREh4snHBq",
-  "PLp-JlCxrDChEgwN_ID86Tq-X4y9uHLhI0",
-  "PLp-JlCxrDChFGNViaqgBwJSjNiLe6cm7z",
-];
+const CHANNEL_ID = "UCF_m3iEic6-6YQszmu01T6g";
 
 export async function createCoursesFromPlaylistsAction() {
   const { supabase } = await requireAdmin();
@@ -143,19 +137,30 @@ export async function createCoursesFromPlaylistsAction() {
   if (!packages || packages.length !== 1) throw new Error("يجب وجود باقة تجويد مسجّل نشطة واحدة فقط لإسناد الكورسات تلقائيًا.");
   const packageId = packages[0].id;
 
+  const channelPlaylists: Array<{ id: string; snippet?: { title?: string; description?: string } }> = [];
+  let channelPageToken = "";
+  for (let page = 0; page < 20; page++) {
+    const channelUrl = new URL("https://www.googleapis.com/youtube/v3/playlists");
+    channelUrl.searchParams.set("part", "snippet");
+    channelUrl.searchParams.set("channelId", CHANNEL_ID);
+    channelUrl.searchParams.set("maxResults", "50");
+    channelUrl.searchParams.set("key", key);
+    if (channelPageToken) channelUrl.searchParams.set("pageToken", channelPageToken);
+    const channelResponse = await fetch(channelUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
+    const channelBody = await channelResponse.json();
+    if (!channelResponse.ok) throw new Error(channelBody?.error?.message || "تعذر جلب قوائم تشغيل القناة.");
+    channelPlaylists.push(...(channelBody.items ?? []));
+    channelPageToken = channelBody.nextPageToken ?? "";
+    if (!channelPageToken) break;
+  }
+  if (channelPageToken) throw new Error("عدد قوائم التشغيل كبير جدًا؛ لم نكمل حتى لا ننشئ كورسات ناقصة.");
+  if (!channelPlaylists.length) throw new Error("لم يتم العثور على قوائم تشغيل عامة في القناة.");
+
   let created = 0;
   let linked = 0;
-  for (const playlistId of CHANNEL_PLAYLISTS) {
-    const metadataUrl = new URL("https://www.googleapis.com/youtube/v3/playlists");
-    metadataUrl.searchParams.set("part", "snippet");
-    metadataUrl.searchParams.set("id", playlistId);
-    metadataUrl.searchParams.set("key", key);
-    const metadataResponse = await fetch(metadataUrl, { cache: "no-store", signal: AbortSignal.timeout(20000) });
-    const metadata = await metadataResponse.json();
-    if (!metadataResponse.ok) throw new Error(metadata?.error?.message || "تعذر قراءة اسم قائمة تشغيل يوتيوب.");
-    const playlist = metadata.items?.[0];
-    if (!playlist) continue;
-
+  let skipped = 0;
+  for (const playlist of channelPlaylists) {
+    const playlistId = playlist.id;
     let courseId: string;
     const { data: existingSource, error: sourceLookupError } = await supabase
       .from("course_sources").select("course_id").eq("youtube_playlist_id", playlistId).maybeSingle();
@@ -203,7 +208,7 @@ export async function createCoursesFromPlaylistsAction() {
       if (videosError) throw videosError;
       const rows = videos ?? [];
       for (const video of rows) {
-        if (video.course_id && video.course_id !== courseId) continue;
+        if (video.course_id && video.course_id !== courseId) { skipped++; continue; }
         const position = start + batch.indexOf(video.provider_video_id ?? "") + 1;
         const { error: updateError } = await supabase.from("videos")
           .update({ course_id: courseId, position }).eq("id", video.id);
@@ -218,5 +223,5 @@ export async function createCoursesFromPlaylistsAction() {
   }
   revalidatePath("/admin/courses");
   revalidatePath("/tajweed");
-  redirect(`/admin/courses?created=${created}&linked=${linked}`);
+  redirect(`/admin/courses?created=${created}&linked=${linked}&playlists=${channelPlaylists.length}&skipped=${skipped}`);
 }
