@@ -47,6 +47,7 @@ export default async function Dashboard() {
           <p style={{ marginTop: "1.5rem", display: "flex", gap: ".8rem", flexWrap: "wrap" }}>
             <Link href="/packages" className="btn btn-gold btn-sm">اشترك في باقة</Link>
             <Link href="/subscriptions" className="btn btn-green btn-sm">اشتراكاتي ومدفوعاتي</Link>
+            <Link href="/live" className="btn btn-outline btn-sm">حصصي المباشرة</Link>
           </p>
           <form action={logoutAction} style={{ marginTop: "2rem" }}>
             <button className="btn btn-outline">تسجيل الخروج</button>
