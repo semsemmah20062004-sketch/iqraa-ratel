@@ -4,7 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
 
-const CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live"];
+const CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live", "course"];
 
 const num = (v: FormDataEntryValue | null) =>
   v === null || String(v).trim() === "" ? null : Number(v);
@@ -161,7 +161,7 @@ export async function saveVideoAction(fd: FormData) {
     .select("id")
     .in("id", packageIds)
     .eq("active", true)
-    .eq("category", "tajweed_recorded");
+    .in("category", ["tajweed_recorded", "course"]);
 
   if (packageError) throw packageError;
 
