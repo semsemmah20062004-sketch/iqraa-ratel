@@ -1,5 +1,4 @@
 import Link from "next/link";
-import PriceTable from "@/components/PriceTable";
 import { SITE } from "@/lib/site";
 
 const FAQ = [
@@ -100,16 +99,6 @@ export default function Home() {
               <Link href="/tajweed" className="btn btn-outline btn-sm">تفاصيل البرنامج</Link>
             </article>
           </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="container">
-          <div className="section-head">
-            <h2>الباقات والأسعار</h2>
-            <p>الأسعار بالجنيه المصري.</p>
-          </div>
-          <PriceTable />
         </div>
       </section>
 
