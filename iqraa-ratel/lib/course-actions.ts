@@ -78,15 +78,17 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   for (let start = 0; start < ids.length; start += 100) {
     const batch = ids.slice(start, start + 100);
     const { data: videos, error } = await supabase
-      .from("videos").select("id,provider_video_id")
+      .from("videos").select("id,provider_video_id,course_id")
       .in("provider_video_id", batch);
     if (error) throw error;
     const rows = videos ?? [];
+    const conflicts = rows.filter((video) => video.course_id && video.course_id !== courseId);
+    if (conflicts.length) throw new Error("بعض فيديوهات القائمة مرتبطة بكورس آخر. افصليها من الكورس الآخر أولاً.");
     if (!rows.length) continue;
     const positionById = new Map(batch.map((videoId, index) => [videoId, start + index + 1]));
     for (const video of rows) {
       const { error: updateError } = await supabase.from("videos")
-        .update({ course_id: courseId, position: positionById.get(video.provider_video_id) ?? 0 })
+        .update({ course_id: courseId, position: positionById.get(video.provider_video_id ?? "") ?? 0 })
         .eq("id", video.id);
       if (updateError) throw updateError;
     }
