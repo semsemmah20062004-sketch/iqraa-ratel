@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import { saveVideoAction, saveLiveSessionAction } from "@/lib/admin-actions";
 import { updateVideoAction, deleteVideoAction } from "@/lib/video-actions";
@@ -8,12 +9,13 @@ export const dynamic = "force-dynamic";
 export default async function AdminLessonsPage() {
   const { supabase } = await requireAdmin();
 
-  const [{ data: packages }, { data: videos }, { data: videoPackages }, { data: sessions }] =
+  const [{ data: packages }, { data: videos }, { data: videoPackages }, { data: sessions }, { data: students }] =
     await Promise.all([
       supabase.from("packages").select("id,name,category").eq("active", true).order("sort_order"),
       supabase.from("videos").select("*").order("created_at", { ascending: false }),
       supabase.from("video_packages").select("video_id,package_id"),
       supabase.from("live_sessions").select("*").order("starts_at", { ascending: false }),
+      supabase.from("profiles").select("id,full_name,phone").eq("role", "student").order("full_name"),
     ]);
 
   const recordedPackages = (packages ?? []).filter((p) => p.category === "course" || p.category === "tajweed_recorded");
@@ -62,11 +64,27 @@ export default async function AdminLessonsPage() {
           <label className="grid gap-2">مدة الحصة بالدقائق
             <input name="duration_minutes" type="number" min="1" defaultValue="30" required className="rounded-xl border p-3" />
           </label>
-          <input name="meeting_url" type="url" required placeholder="رابط دخول الحصة" className="rounded-xl border p-3" />
+          <div className="rounded-xl bg-green-50 p-3 text-sm text-green-900">
+            سيتم إنشاء غرفة صوت وصورة تلقائياً، وتفتح للطالب داخل المنصة. لا تحتاجين إلى رابط اجتماع خارجي.
+          </div>
+          <label className="grid gap-2">نوع الحصة
+            <select name="access_type" defaultValue="group" className="rounded-xl border p-3">
+              <option value="group">حصة جماعية / تجويد مباشر</option>
+              <option value="individual">حصة فردية لطالب واحد</option>
+            </select>
+          </label>
+          <label className="grid gap-2">الطالب (للحصة الفردية فقط)
+            <select name="student_id" className="rounded-xl border p-3" defaultValue="">
+              <option value="">اختاري الطالب</option>
+              {(students ?? []).map((student) => (
+                <option key={student.id} value={student.id}>{student.full_name || student.phone || student.id}</option>
+              ))}
+            </select>
+          </label>
           <div>
-            <p className="mb-2 font-semibold">قائمة التشغيل المسموح لها بالحضور</p>
+            <p className="mb-2 font-semibold">الباقات المسموح لها بالحضور (للحصة الجماعية)</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              {(packages ?? []).filter((p) => p.category === "tajweed_live").map((p) => (
+              {(packages ?? []).filter((p) => ["recitation_group", "tajweed_live"].includes(p.category)).map((p) => (
                 <label key={p.id} className="flex items-center gap-2 rounded-lg border p-3">
                   <input type="checkbox" name="package_ids" value={p.id} />{p.name}
                 </label>
@@ -135,6 +153,7 @@ export default async function AdminLessonsPage() {
               <p className="font-bold">{session.title}</p>
               <p className="text-sm text-gray-500">{new Date(session.starts_at).toLocaleString("ar-EG")}</p>
               <p className="mt-2 text-sm">{session.published ? "منشورة" : "غير منشورة"}</p>
+              <Link href={`/live/${session.id}`} className="mt-3 inline-flex rounded-lg bg-green-700 px-4 py-2 text-sm font-bold text-white">فتح غرفة الحصة</Link>
             </div>
           ))}
       </section>
