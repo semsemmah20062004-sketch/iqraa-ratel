@@ -1,0 +1,69 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import PageHero from "@/components/PageHero";
+import JitsiRoom from "@/components/JitsiRoom";
+import { createClient } from "@/lib/supabase/server";
+
+export const dynamic = "force-dynamic";
+export const metadata: Metadata = { title: "غرفة الحصة المباشرة", robots: { index: false } };
+
+export default async function LiveSessionRoom({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=${encodeURIComponent(`/live/${id}`)}`);
+
+  const [{ data: profile }, { data: session }] = await Promise.all([
+    supabase.from("profiles").select("full_name, role").eq("id", user.id).single(),
+    supabase.from("live_sessions").select("id,title,description,starts_at,duration_minutes,published").eq("id", id).maybeSingle(),
+  ]);
+  if (!session) notFound();
+
+  const { data: meeting } = await supabase.from("live_session_links").select("url").eq("session_id", id).maybeSingle();
+  if (!meeting?.url) notFound();
+
+  const isAdmin = profile?.role === "admin";
+  const startsAt = new Date(session.starts_at).getTime();
+  const opensAt = startsAt - 10 * 60 * 1000;
+  const closesAt = startsAt + (Number(session.duration_minutes) + 30) * 60 * 1000;
+  const now = Date.now();
+  const canEnter = isAdmin || (session.published && now >= opensAt && now <= closesAt);
+
+  let roomName: string | null = null;
+  try {
+    const url = new URL(meeting.url);
+    if (url.protocol === "https:" && url.hostname === "meet.jit.si") {
+      roomName = url.pathname.split("/").filter(Boolean)[0] ?? null;
+    }
+  } catch {
+    roomName = null;
+  }
+
+  return (
+    <>
+      <PageHero title={session.title} lead={session.description || "حصة مباشرة مع المعلمة ريهام السنباطي."} />
+      <section className="section">
+        <div className="container grid">
+          <div className="framed">
+            <p><strong>موعد الحصة:</strong> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
+            <p><strong>المدة:</strong> {session.duration_minutes} دقيقة</p>
+            {!canEnter && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
+            {!session.published && isAdmin && <p className="muted">هذه الحصة غير منشورة للطلاب.</p>}
+          </div>
+          {canEnter && roomName ? (
+            <JitsiRoom roomName={roomName} displayName={profile?.full_name || user.email || "طالب اقرأ ورتّل"} />
+          ) : canEnter ? (
+            <div className="framed">
+              <p>هذه الحصة تستخدم رابط اجتماع خارجي محفوظاً مسبقاً.</p>
+              <a href={meeting.url} target="_blank" rel="noopener noreferrer" className="btn btn-green">فتح الحصة</a>
+            </div>
+          ) : null}
+          <p><Link href="/live" className="btn btn-outline btn-sm">العودة إلى حصصي المباشرة</Link></p>
+        </div>
+      </section>
+    </>
+  );
+}
