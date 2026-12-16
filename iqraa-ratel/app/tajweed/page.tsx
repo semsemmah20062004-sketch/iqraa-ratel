@@ -7,7 +7,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "قوائم التجويد وأسعار الاشتراك",
-  description: "اختاري قائمة تشغيل التجويد التي تريدين دراستها واشتركي فيها بشكل مستقل على منصة اقرأ ورتّل.",
+  description: "تصفح قوائم تشغيل التجويد واختر القائمة المناسبة واشترك فيها بشكل مستقل على منصة اقرأ ورتّل.",
   alternates: { canonical: "/tajweed" },
 };
 
@@ -47,7 +47,7 @@ export default async function Tajweed() {
         <div className="container">
           <div className="section-head">
             <h2>قوائم تشغيل التجويد</h2>
-            <p>كل قائمة تشغيل باقة مستقلة بسعر 50 جنيهًا. يمكنك الاشتراك في قائمة واحدة أو أكثر حسب رغبتك.</p>
+            <p>كل قائمة تشغيل باقة مستقلة، والسعر حسب عدد الدروس ومحتوى القائمة. يمكنك الاشتراك في قائمة واحدة أو أكثر حسب رغبتك.</p>
           </div>
           <div className="grid grid-2">
             {(courses ?? []).map((course) => {
@@ -82,7 +82,7 @@ export default async function Tajweed() {
                   ) : (
                     <div>
                       <p className="muted">اشتراك مستقل يفتح دروس هذه القائمة بعد موافقة المعلمة ونشر محتواها.</p>
-                      <Link href={`/payment?package=${pkg.id}`} className="btn btn-green btn-sm">اشتركي في القائمة</Link>
+                      <Link href={`/payment?package=${pkg.id}`} className="btn btn-green btn-sm">اشترك في القائمة</Link>
                     </div>
                   )}
                 </article>
@@ -95,7 +95,7 @@ export default async function Tajweed() {
             {(livePackages ?? []).map((pkg) => (
               <div key={pkg.id} className="flex flex-wrap items-center justify-between gap-3" style={{ marginTop: "1rem" }}>
                 <strong>{pkg.name} — {Number(pkg.price_egp)} جنيه</strong>
-                <Link href={`/payment?package=${pkg.id}`} className="btn btn-outline btn-sm">اشتركي</Link>
+                <Link href={`/payment?package=${pkg.id}`} className="btn btn-outline btn-sm">اشترك</Link>
               </div>
             ))}
           </div>
