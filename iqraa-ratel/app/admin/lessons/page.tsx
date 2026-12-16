@@ -1,6 +1,7 @@
 import { requireAdmin } from "@/lib/admin";
 import { saveVideoAction, saveLiveSessionAction } from "@/lib/admin-actions";
 import { updateVideoAction, deleteVideoAction } from "@/lib/video-actions";
+import YoutubeImportButton from "@/components/YoutubeImportButton";
 
 export const dynamic = "force-dynamic";
 
@@ -23,6 +24,8 @@ export default async function AdminLessonsPage() {
         <h1 className="text-2xl font-bold">إدارة الدروس</h1>
         <p className="mt-2 text-sm text-gray-500">إضافة فيديوهات التجويد من يوتيوب وإدارة الحصص المباشرة.</p>
       </div>
+
+      <YoutubeImportButton />
 
       <section className="rounded-2xl border bg-white p-5 shadow-sm">
         <h2 className="mb-5 text-xl font-bold">إضافة درس مسجل من YouTube</h2>
