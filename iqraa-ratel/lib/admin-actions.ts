@@ -256,8 +256,12 @@ export async function saveLiveSessionAction(fd: FormData) {
     throw new Error("نوع الحصة غير صحيح.");
   }
 
+  const jaasAppId = process.env.JAAS_APP_ID?.trim();
+  if (!jaasAppId || !/^vpaas-magic-cookie-[a-z0-9-]+$/i.test(jaasAppId)) {
+    throw new Error("إعداد غرفة الحصص لم يكتمل بعد. يلزم ربط حساب Jitsi الآمن أولاً.");
+  }
   const roomName = `iqraa-ratel-${crypto.randomUUID().replace(/-/g, "")}`;
-  const meetingUrl = `https://meet.jit.si/${roomName}`;
+  const meetingUrl = `https://8x8.vc/${jaasAppId}/${roomName}`;
 
   const { data: session, error } = await supabase
     .from("live_sessions")
