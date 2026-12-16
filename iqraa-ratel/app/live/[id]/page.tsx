@@ -32,14 +32,13 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
   const now = Date.now();
   const canEnter = isAdmin || (session.published && now >= opensAt && now <= closesAt);
 
-  let roomName: string | null = null;
+  let isJaasRoom = false;
   try {
     const url = new URL(meeting.url);
-    if (url.protocol === "https:" && url.hostname === "meet.jit.si") {
-      roomName = url.pathname.split("/").filter(Boolean)[0] ?? null;
-    }
+    const parts = url.pathname.split("/").filter(Boolean);
+    isJaasRoom = url.protocol === "https:" && url.hostname === "8x8.vc" && parts.length === 2;
   } catch {
-    roomName = null;
+    isJaasRoom = false;
   }
 
   return (
@@ -53,8 +52,8 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
             {!canEnter && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
             {!session.published && isAdmin && <p className="muted">هذه الحصة غير منشورة للطلاب.</p>}
           </div>
-          {canEnter && roomName ? (
-            <JitsiRoom roomName={roomName} displayName={profile?.full_name || user.email || "طالب اقرأ ورتّل"} />
+          {canEnter && isJaasRoom ? (
+            <JitsiRoom sessionId={session.id} displayName={profile?.full_name || user.email || "طالب اقرأ ورتّل"} />
           ) : canEnter ? (
             <div className="framed">
               <p>هذه الحصة تستخدم رابط اجتماع خارجي محفوظاً مسبقاً.</p>
