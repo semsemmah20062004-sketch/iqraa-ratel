@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 
 const PLAYLIST_RE = /^PL[a-zA-Z0-9_-]{10,}$/;
@@ -30,8 +31,19 @@ export async function saveCourseAction(fd: FormData) {
   };
 
   if (id) {
+    const { data: oldCourse, error: oldCourseError } = await supabase.from("courses").select("package_id").eq("id", id).single();
+    if (oldCourseError) throw oldCourseError;
+    const { data: linkedVideos, error: linkedError } = await supabase.from("videos").select("id").eq("course_id", id);
+    if (linkedError) throw linkedError;
     const { error } = await supabase.from("courses").update(row).eq("id", id);
     if (error) throw error;
+    if (oldCourse?.package_id && oldCourse.package_id !== packageId && linkedVideos?.length) {
+      const videoIds = linkedVideos.map((video) => video.id);
+      const { error: removeOldLinksError } = await supabase.from("video_packages").delete().in("video_id", videoIds).eq("package_id", oldCourse.package_id);
+      if (removeOldLinksError) throw removeOldLinksError;
+      const { error: addNewLinksError } = await supabase.from("video_packages").upsert(videoIds.map((video_id) => ({ video_id, package_id: packageId })), { onConflict: "video_id,package_id" });
+      if (addNewLinksError) throw addNewLinksError;
+    }
   } else {
     const { error } = await supabase.from("courses").insert(row);
     if (error) throw error;
@@ -73,6 +85,7 @@ export async function syncCoursePlaylistAction(fd: FormData) {
     if (!pageToken) break;
   }
 
+  if (pageToken) throw new Error("قائمة التشغيل أكبر من الحد الآمن للمزامنة في المرة الواحدة (1000 فيديو).");
   if (!ids.length) throw new Error("قائمة التشغيل لا تحتوي على فيديوهات عامة قابلة للاستيراد.");
   let matched = 0;
   for (let start = 0; start < ids.length; start += 100) {
@@ -107,5 +120,5 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   revalidatePath("/admin/courses");
   revalidatePath("/admin/lessons");
   revalidatePath("/tajweed");
-  console.info(`Playlist ${playlistId}: ${matched}/${ids.length} existing videos linked to course ${courseId}.`);
+  redirect(`/admin/courses?sync=${matched}&total=${ids.length}`);
 }
