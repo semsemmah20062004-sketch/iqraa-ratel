@@ -9,7 +9,7 @@ const API = "https://www.googleapis.com/youtube/v3";
 
 function durationToSeconds(value: string | undefined): number | null {
   if (!value) return null;
-  const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  const match = value.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?$/);
   if (!match) return null;
   return Number(match[1] || 0) * 3600
     + Number(match[2] || 0) * 60
@@ -21,74 +21,95 @@ async function youtube(path: string, params: Record<string, string>) {
   if (!key) throw new Error("متغير YOUTUBE_API_KEY غير مضبوط في إعدادات الاستضافة.");
   const url = new URL(`${API}/${path}`);
   Object.entries({ ...params, key }).forEach(([k, v]) => url.searchParams.set(k, v));
-  const response = await fetch(url, { cache: "no-store" });
+  const response = await fetch(url, { cache: "no-store", signal: AbortSignal.timeout(20000) });
   const data = await response.json();
   if (!response.ok) throw new Error(data?.error?.message || "تعذر الاتصال بيوتيوب.");
   return data;
 }
 
-export async function POST() {
+// Each request handles one YouTube page (up to 50 videos) to avoid serverless timeouts.
+export async function POST(request: Request) {
   try {
     const { supabase } = await requireAdmin();
+    let pageToken = "";
+    try {
+      const body = await request.json();
+      pageToken = typeof body?.pageToken === "string" ? body.pageToken : "";
+    } catch {
+      // First page: an empty request body is valid.
+    }
+
     const channel = await youtube("channels", {
       part: "contentDetails", id: CHANNEL_ID,
     });
     const uploadsId = channel.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
     if (!uploadsId) throw new Error("لم يتم العثور على قائمة فيديوهات القناة.");
 
-    let pageToken = "";
-    let scanned = 0;
-    let inserted = 0;
-    let updated = 0;
+    const page = await youtube("playlistItems", {
+      part: "contentDetails,snippet", playlistId: uploadsId,
+      maxResults: "50", ...(pageToken ? { pageToken } : {}),
+    });
+    const ids = (page.items ?? [])
+      .map((item: any) => item.contentDetails?.videoId)
+      .filter(Boolean) as string[];
 
-    do {
-      const page = await youtube("playlistItems", {
-        part: "contentDetails,snippet", playlistId: uploadsId,
-        maxResults: "50", ...(pageToken ? { pageToken } : {}),
-      });
-      const ids = (page.items ?? []).map((item: any) => item.contentDetails?.videoId).filter(Boolean);
-      if (ids.length) {
-        const details = await youtube("videos", {
-          part: "snippet,contentDetails", id: ids.join(","),
-        });
-        for (const item of details.items ?? []) {
-          const videoId = item.id as string;
-          const snippet = item.snippet ?? {};
-          const thumbnail = snippet.thumbnails?.maxres?.url
-            || snippet.thumbnails?.high?.url
-            || snippet.thumbnails?.medium?.url
-            || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
-          const row = {
-            title: String(snippet.title ?? "درس بدون عنوان").slice(0, 200),
-            description: String(snippet.description ?? "").slice(0, 5000),
-            category: "tajweed",
-            provider_video_id: videoId,
-            thumbnail_url: thumbnail,
-            duration_seconds: durationToSeconds(item.contentDetails?.duration),
-            source: "youtube",
-            youtube_published_at: snippet.publishedAt ?? null,
-          };
-          const { data: existing, error: findError } = await supabase
-            .from("videos").select("id").eq("provider_video_id", videoId).maybeSingle();
-          if (findError) throw findError;
-          if (existing) {
-            const { error } = await supabase.from("videos").update(row).eq("id", existing.id);
-            if (error) throw error;
-            updated++;
-          } else {
-            const { error } = await supabase.from("videos").insert({ ...row, published: false });
-            if (error) throw error;
-            inserted++;
-          }
-          scanned++;
-        }
-      }
-      pageToken = page.nextPageToken ?? "";
-    } while (pageToken);
+    if (!ids.length) {
+      return NextResponse.json({ success: true, scanned: 0, inserted: 0, updated: 0, nextPageToken: page.nextPageToken ?? null });
+    }
+
+    const details = await youtube("videos", {
+      part: "snippet,contentDetails", id: ids.join(","),
+    });
+    const rows = (details.items ?? []).map((item: any) => {
+      const videoId = item.id as string;
+      const snippet = item.snippet ?? {};
+      const thumbnail = snippet.thumbnails?.maxres?.url
+        || snippet.thumbnails?.high?.url
+        || snippet.thumbnails?.medium?.url
+        || `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
+      return {
+        title: String(snippet.title ?? "درس بدون عنوان").slice(0, 200),
+        description: String(snippet.description ?? "").slice(0, 5000),
+        category: "tajweed",
+        provider_video_id: videoId,
+        thumbnail_url: thumbnail,
+        duration_seconds: durationToSeconds(item.contentDetails?.duration),
+        source: "youtube",
+        youtube_published_at: snippet.publishedAt ?? null,
+      };
+    });
+
+    const { data: existingRows, error: findError } = await supabase
+      .from("videos")
+      .select("id,provider_video_id")
+      .in("provider_video_id", rows.map((row: any) => row.provider_video_id));
+    if (findError) throw findError;
+
+    const existingByVideoId = new Map(
+      (existingRows ?? []).map((row: any) => [row.provider_video_id, row.id])
+    );
+    const newRows = rows.filter((row: any) => !existingByVideoId.has(row.provider_video_id));
+    const oldRows = rows.filter((row: any) => existingByVideoId.has(row.provider_video_id));
+
+    if (newRows.length) {
+      const { error } = await supabase.from("videos")
+        .insert(newRows.map((row: any) => ({ ...row, published: false })));
+      if (error) throw error;
+    }
+
+    const updateResults = await Promise.all(oldRows.map((row: any) =>
+      supabase.from("videos").update(row)
+        .eq("id", existingByVideoId.get(row.provider_video_id))
+    ));
+    const updateError = updateResults.find((result: any) => result.error)?.error;
+    if (updateError) throw updateError;
 
     return NextResponse.json({
-      success: true, scanned, inserted, updated,
-      message: `تمت مراجعة ${scanned} فيديو. الجديد: ${inserted} مسودة، والمحدّث: ${updated}.`,
+      success: true,
+      scanned: rows.length,
+      inserted: newRows.length,
+      updated: oldRows.length,
+      nextPageToken: page.nextPageToken ?? null,
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "حدث خطأ أثناء الاستيراد.";
