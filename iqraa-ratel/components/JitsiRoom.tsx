@@ -52,7 +52,7 @@ export default function JitsiRoom({
             height: "100%",
             userInfo: { displayName },
             configOverwrite: {
-              prejoinPageEnabled: true,
+              prejoinConfig: { enabled: true },
               startWithAudioMuted: true,
               startWithVideoMuted: true,
               disableDeepLinking: true,
@@ -72,7 +72,7 @@ export default function JitsiRoom({
           const existing = document.querySelector<HTMLScriptElement>('script[data-jaas-api="true"]');
           const script = existing ?? document.createElement("script");
           if (!existing) {
-            script.src = "https://8x8.vc/external_api.js";
+            script.src = `https://8x8.vc/${payload.appId}/external_api.js`;
             script.async = true;
             script.dataset.jaasApi = "true";
             document.body.appendChild(script);
