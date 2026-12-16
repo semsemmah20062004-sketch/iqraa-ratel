@@ -1,9 +1,9 @@
 import { requireAdmin } from "@/lib/admin";
-import { saveCourseAction, syncCoursePlaylistAction } from "@/lib/course-actions";
+import { saveCourseAction, syncCoursePlaylistAction, createCoursesFromPlaylistsAction } from "@/lib/course-actions";
 
 export const dynamic = "force-dynamic";
 
-export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string }> }) {
+export default async function AdminCoursesPage({ searchParams }: { searchParams: Promise<{ sync?: string; total?: string; created?: string; linked?: string }> }) {
   const params = await searchParams;
   const { supabase } = await requireAdmin();
   const [{ data: courses }, { data: packages }, { data: videos }, { data: sources }] = await Promise.all([
@@ -22,7 +22,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
         <p className="mt-2 text-sm text-gray-600">أنشئي كورسًا، اربطيه بباقة التجويد المسجّل، ثم استوردي ترتيب فيديوهاته من قائمة تشغيل يوتيوب. الاستيراد لا ينشر الفيديوهات تلقائيًا.</p>
       </header>
 
-      {params.sync !== undefined && (
+      {params.created !== undefined && (\n        <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">تم إنشاء {params.created} كورسات وربط {params.linked ?? "0"} فيديوهات. الكورسات غير منشورة لحين المراجعة.</div>\n      )}\n      {params.sync !== undefined && (
         <div className="rounded-xl border border-green-300 bg-green-50 p-4 text-green-900">
           تمت المزامنة: تم ربط {params.sync} فيديو موجود من أصل {params.total ?? "؟"} فيديو في قائمة التشغيل. لم يتم نشر أي فيديو تلقائيًا.
         </div>
