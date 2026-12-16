@@ -7,6 +7,15 @@ export const dynamic = "force-dynamic";
 const CHANNEL_ID = "UCF_m3iEic6-6YQszmu01T6g";
 const API = "https://www.googleapis.com/youtube/v3";
 
+function durationToSeconds(value: string | undefined): number | null {
+  if (!value) return null;
+  const match = value.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+  if (!match) return null;
+  return Number(match[1] || 0) * 3600
+    + Number(match[2] || 0) * 60
+    + Number(match[3] || 0);
+}
+
 async function youtube(path: string, params: Record<string, string>) {
   const key = process.env.YOUTUBE_API_KEY;
   if (!key) throw new Error("متغير YOUTUBE_API_KEY غير مضبوط في إعدادات الاستضافة.");
@@ -55,7 +64,7 @@ export async function POST() {
             category: "tajweed",
             provider_video_id: videoId,
             thumbnail_url: thumbnail,
-            duration_seconds: null,
+            duration_seconds: durationToSeconds(item.contentDetails?.duration),
           };
           const { data: existing, error: findError } = await supabase
             .from("videos").select("id").eq("provider_video_id", videoId).maybeSingle();
