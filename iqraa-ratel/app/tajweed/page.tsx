@@ -18,6 +18,7 @@ export default async function Tajweed() {
   const { data: { user } } = await supabase.auth.getUser();
 
   let videos: any[] = [];
+  let courses: any[] = [];
   let hasActiveRecordedSubscription = false;
 
   if (user) {
@@ -46,14 +47,18 @@ export default async function Tajweed() {
 
       const videoIds = [...new Set((mappings ?? []).map((m) => m.video_id))];
       if (videoIds.length) {
-        const { data } = await supabase
+        const [{ data }, { data: publishedCourses }] = await Promise.all([
+        supabase
           .from("videos")
-          .select("id,title,description,provider_video_id,thumbnail_url")
+          .select("id,title,description,provider_video_id,thumbnail_url,course_id,position")
           .in("id", videoIds)
           .eq("published", true)
           .eq("category", "tajweed")
-          .order("created_at", { ascending: false });
-        videos = data ?? [];
+          .order("position", { ascending: true }),
+        supabase.from("courses").select("id,title,description,cover_url").eq("published", true).order("sort_order"),
+      ]);
+      videos = data ?? [];
+      courses = publishedCourses ?? [];
       }
     }
   }
@@ -83,22 +88,50 @@ export default async function Tajweed() {
               <Link href="/login" className="btn btn-green">تسجيل الدخول</Link>
             </div>
           ) : hasActiveRecordedSubscription && videos.length > 0 ? (
-            <div className="grid grid-2" style={{ marginTop: "1rem" }}>
-              {videos.map((video) => (
-                <article className="framed" key={video.id}>
-                  <h3>{video.title}</h3>
-                  {video.description && <p>{video.description}</p>}
-                  <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", marginTop: "1rem" }}>
-                    <iframe
-                      src={`https://www.youtube-nocookie.com/embed/${video.provider_video_id}`}
-                      title={video.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                      style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: "12px" }}
-                    />
+            <div className="space-y-8" style={{ marginTop: "1rem" }}>
+              {courses.map((course) => {
+                const courseVideos = videos.filter((video) => video.course_id === course.id);
+                if (!courseVideos.length) return null;
+                return (
+                  <section key={course.id}>
+                    <h3>{course.title}</h3>
+                    {course.description && <p>{course.description}</p>}
+                    <div className="grid grid-2" style={{ marginTop: "1rem" }}>
+                      {courseVideos.map((video) => (
+                        <article className="framed" key={video.id}>
+                          <h3>{video.title}</h3>
+                          {video.description && <p>{video.description}</p>}
+                          <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", marginTop: "1rem" }}>
+                            <iframe
+                              src={`https://www.youtube-nocookie.com/embed/${video.provider_video_id}`}
+                              title={video.title}
+                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                              allowFullScreen
+                              style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: "12px" }}
+                            />
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  </section>
+                );
+              })}
+              {videos.some((video) => !courses.some((course) => course.id === video.course_id)) && (
+                <section>
+                  <h3>دروس أخرى</h3>
+                  <div className="grid grid-2" style={{ marginTop: "1rem" }}>
+                    {videos.filter((video) => !courses.some((course) => course.id === video.course_id)).map((video) => (
+                      <article className="framed" key={video.id}>
+                        <h3>{video.title}</h3>
+                        {video.description && <p>{video.description}</p>}
+                        <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", marginTop: "1rem" }}>
+                          <iframe src={`https://www.youtube-nocookie.com/embed/${video.provider_video_id}`} title={video.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: "12px" }} />
+                        </div>
+                      </article>
+                    ))}
                   </div>
-                </article>
-              ))}
+                </section>
+              )}
             </div>
           ) : hasActiveRecordedSubscription ? (
             <div className="framed">
