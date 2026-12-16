@@ -16,9 +16,10 @@ export const CATEGORY_TITLES: Record<string, string> = {
   recitation_group: "التلاوة الجماعية",
   tajweed_recorded: "التجويد المسجّل",
   tajweed_live: "التجويد المباشر",
+  course: "قوائم تشغيل التجويد",
 };
 
-const STATIC_CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live"];
+const STATIC_CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live", "course"];
 
 function fallback(): DbPackage[] {
   const out: DbPackage[] = [];
