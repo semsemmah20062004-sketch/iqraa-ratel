@@ -99,7 +99,7 @@ export async function GET(
     signer.end();
     const signature = signer.sign(privateKey).toString("base64url");
     return NextResponse.json(
-      { jwt: `${unsigned}.${signature}`, roomName },
+      { jwt: `${unsigned}.${signature}`, roomName, appId },
       { headers: { "Cache-Control": "no-store, private" } }
     );
   } catch {
