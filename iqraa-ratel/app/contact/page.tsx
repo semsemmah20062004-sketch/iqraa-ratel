@@ -12,9 +12,14 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ContactPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("settings").select("value").eq("key", "whatsapp").maybeSingle();
-  const whatsapp = String(data?.value ?? "").replace(/\D/g, "");
+  let whatsapp = "";
+  try {
+    const supabase = await createClient();
+    const { data, error } = await supabase.from("settings").select("value").eq("key", "whatsapp").maybeSingle();
+    if (!error) whatsapp = String(data?.value ?? "").replace(/\D/g, "");
+  } catch {
+    // Keep the contact page available even if the optional WhatsApp setting cannot be loaded.
+  }
 
   return (
     <>
