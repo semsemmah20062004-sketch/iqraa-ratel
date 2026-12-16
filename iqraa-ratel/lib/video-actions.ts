@@ -26,7 +26,7 @@ async function validatePackages(supabase: any, packageIds: string[]) {
     .select("id")
     .in("id", packageIds)
     .eq("active", true)
-    .eq("category", "tajweed_recorded");
+    .in("category", ["tajweed_recorded", "course"]);
   if (error) throw error;
   if (!data || data.length !== packageIds.length) throw new Error("اختيار الباقات غير صحيح.");
 }
