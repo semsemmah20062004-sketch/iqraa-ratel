@@ -65,6 +65,8 @@ export async function POST() {
             provider_video_id: videoId,
             thumbnail_url: thumbnail,
             duration_seconds: durationToSeconds(item.contentDetails?.duration),
+            source: "youtube",
+            youtube_published_at: snippet.publishedAt ?? null,
           };
           const { data: existing, error: findError } = await supabase
             .from("videos").select("id").eq("provider_video_id", videoId).maybeSingle();
