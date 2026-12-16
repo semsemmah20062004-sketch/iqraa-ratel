@@ -8,14 +8,39 @@ export default function YoutubeImportButton() {
 
   async function runImport() {
     setBusy(true);
-    setMessage("");
+    setMessage("جارٍ تجهيز الاستيراد...");
+    let pageToken: string | null = null;
+    let scanned = 0;
+    let inserted = 0;
+    let updated = 0;
+
     try {
-      const response = await fetch("/api/admin/youtube-import", { method: "POST" });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "فشل الاستيراد.");
-      setMessage(data.message);
+      do {
+        const response = await fetch("/api/admin/youtube-import", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(pageToken ? { pageToken } : {}),
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "فشل الاستيراد.");
+
+        scanned += Number(data.scanned || 0);
+        inserted += Number(data.inserted || 0);
+        updated += Number(data.updated || 0);
+        pageToken = data.nextPageToken || null;
+
+        setMessage(
+          `تمت مراجعة ${scanned} فيديو حتى الآن... (جديد: ${inserted}، تم تحديثه: ${updated})`
+        );
+      } while (pageToken);
+
+      setMessage(
+        `اكتمل الاستيراد: تمت مراجعة ${scanned} فيديو. الجديد: ${inserted} مسودة، والمحدّث: ${updated}.`
+      );
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "حدث خطأ غير متوقع.");
+      setMessage(
+        `${error instanceof Error ? error.message : "حدث خطأ غير متوقع."} تمت مراجعة ${scanned} فيديو قبل التوقف. يمكنك إعادة المحاولة؛ الاستيراد يمنع تكرار الفيديوهات.`
+      );
     } finally {
       setBusy(false);
     }
@@ -37,7 +62,7 @@ export default function YoutubeImportButton() {
         الفيديوهات الجديدة تُحفظ كمسودات غير منشورة ولا تُربط بأي باقة تلقائيًا. راجعي كل فيديو،
         اختاري الباقة المناسبة، ثم انشريه من قسم الدروس المسجلة.
       </p>
-      {message && <p role="status" className="mt-3 rounded-lg bg-white p-3 text-sm">{message}</p>}
+      {message && <p role="status" aria-live="polite" className="mt-3 rounded-lg bg-white p-3 text-sm">{message}</p>}
     </div>
   );
 }
