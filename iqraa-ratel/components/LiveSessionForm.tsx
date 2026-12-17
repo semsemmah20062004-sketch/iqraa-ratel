@@ -11,7 +11,7 @@ export default function LiveSessionForm({ children }: { children: ReactNode }) {
 
   return (
     <form action={saveLiveSessionAction} onSubmit={setBrowserTimezone} className="space-y-6 rounded-3xl border border-[#e5dcc8] bg-white p-5 shadow-sm sm:p-8">
-      <input type="hidden" name="timezone_offset" value="0" />
+      <input type="hidden" name="timezone_offset" defaultValue="0" />
       {children}
     </form>
   );
