@@ -31,7 +31,7 @@ export default async function NewLiveSessionPage({ searchParams }: { searchParam
         </div>
         <label className="flex cursor-pointer items-start gap-3 rounded-xl bg-[#fffdf7] p-4 text-sm"><input type="checkbox" name="published" defaultChecked className="mt-1 h-4 w-4 accent-[#175242]"/><span><strong className="block text-[#173d31]">إظهار الحصة للطلاب بعد الحفظ</strong><span className="text-xs text-gray-500">أزيلي العلامة لحفظها كمسودة.</span></span></label>
         <button className="w-full rounded-xl bg-[#175242] px-6 py-4 font-bold text-white hover:bg-[#0a2a21]">حفظ الحصة</button>
-      </form>
+      </LiveSessionForm>
     </main>
   );
 }
