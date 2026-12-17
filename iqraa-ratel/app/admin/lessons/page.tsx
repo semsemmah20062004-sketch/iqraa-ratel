@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const inputClass = "w-full min-w-0 rounded-xl border border-[#d8c9a7] bg-white px-4 py-3 text-sm text-[#17251f] outline-none transition focus:border-[#175242] focus:ring-2 focus:ring-[#175242]/15";
 const labelClass = "grid gap-2 text-sm font-semibold text-[#173d31]";
-const cardClass = "rounded-2xl border border-[#e5dcc8] bg-white p-5 shadow-[0_8px_28px_rgba(7,33,26,0.05)] sm:p-7";
+const cardClass = "rounded-[1.75rem] border border-[#e3e9e2] bg-white p-5 shadow-[0_10px_35px_rgba(16,48,36,0.055)] sm:p-7";
 const checkClass = "flex cursor-pointer items-start gap-3 rounded-xl border border-[#e5dcc8] bg-[#fffdf7] p-3 text-sm leading-6 transition hover:border-[#b8955a]";
 
 export default async function AdminLessonsPage() {
@@ -28,16 +28,16 @@ export default async function AdminLessonsPage() {
   const livePackages = activePackages.filter((p) => ["recitation_group", "tajweed_live"].includes(p.category));
 
   return (
-    <main dir="rtl" className="mx-auto w-full max-w-6xl space-y-7 px-4 py-7 sm:px-6 lg:py-10">
-      <header className="overflow-hidden rounded-3xl bg-[#0a2a21] p-6 text-white shadow-lg sm:p-8">
+    <main dir="rtl" className="mx-auto w-full max-w-7xl space-y-5 px-4 py-5 sm:px-6 lg:py-8">
+      <header className="overflow-hidden rounded-[2rem] border border-[#d8e5dc] bg-gradient-to-l from-[#0b3026] via-[#124536] to-[#1d5a45] p-6 text-white shadow-[0_18px_50px_rgba(10,42,33,0.14)] sm:p-9">
         <div className="flex flex-wrap items-start justify-between gap-5">
           <div>
             <p className="mb-2 text-sm font-semibold text-[#d9bd8a]">لوحة المعلمة · إدارة المحتوى</p>
-            <h1 className="mb-2 text-3xl font-bold text-white sm:text-4xl">إدارة الدروس والحصص</h1>
+            <h1 className="mb-2 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">إدارة الدروس والحصص</h1>
             <p className="mb-0 max-w-2xl text-sm leading-7 text-[#f1ead6]">كل ما يخص الحصص المباشرة والدروس المسجلة في مكان واحد، بخطوات واضحة وسهلة.</p>
           </div>
-          <div className="grid min-w-[230px] grid-cols-2 gap-2 text-center">
-            <div className="rounded-2xl border border-white/10 bg-white/10 p-3">
+          <div className="grid min-w-[250px] grid-cols-2 gap-3 text-center">
+            <div className="rounded-2xl border border-white/15 bg-white/[0.08] p-4 backdrop-blur">
               <strong className="block text-2xl text-[#e3c995]">{sessions?.length ?? 0}</strong>
               <span className="text-xs text-white/80">حصة مباشرة</span>
             </div>
@@ -47,9 +47,9 @@ export default async function AdminLessonsPage() {
             </div>
           </div>
         </div>
-        <nav aria-label="التنقل داخل إدارة الدروس" className="mt-6 flex flex-wrap gap-2">
-          <a href="#live" className="rounded-full bg-[#d9bd8a] px-4 py-2 text-sm font-bold text-[#07211a] hover:bg-white">إضافة حصة مباشرة</a>
-          <a href="#recorded" className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">إضافة درس مسجل</a>
+        <nav aria-label="التنقل داخل إدارة الدروس" className="mt-7 flex flex-wrap gap-3 border-t border-white/15 pt-5">
+          <a href="#live" className="rounded-xl bg-[#e6cf9e] px-5 py-3 text-sm font-extrabold text-[#102d23] shadow-sm transition hover:-translate-y-0.5 hover:bg-white">إضافة حصة مباشرة</a>
+          <a href="#recorded" className="rounded-xl border border-white/25 bg-white/[0.06] px-5 py-3 text-sm font-semibold text-white transition hover:bg-white/15">إضافة درس مسجل</a>
           <a href="#sessions" className="rounded-full border border-white/30 px-4 py-2 text-sm font-semibold text-white hover:bg-white/10">الحصص الحالية</a>
         </nav>
       </header>
@@ -200,10 +200,16 @@ export default async function AdminLessonsPage() {
       </section>
 
       <section className={cardClass}>
-        <div className="mb-5">
-          <h2 className="mb-1 text-2xl font-bold">الدروس المسجلة وتعديلها</h2>
-          <p className="mb-0 text-sm text-gray-500">يمكنك تعديل بيانات كل درس أو تغيير الباقات أو حذفه.</p>
-        </div>
+        <details>
+          <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-4 rounded-2xl bg-[#f5f8f4] p-5 transition hover:bg-[#edf4ed]">
+            <div>
+              <p className="mb-1 text-xs font-bold tracking-wide text-[#9a7944]">مكتبة المحتوى</p>
+              <h2 className="mb-1 text-xl font-extrabold text-[#173d31]">الدروس المسجلة وتعديلها</h2>
+              <p className="mb-0 text-sm text-gray-500">ابحثي عن الدرس من القائمة وافتحيه عند الحاجة لتعديل بياناته أو باقاته أو حذفه.</p>
+            </div>
+            <span className="rounded-xl border border-[#d7e4d8] bg-white px-4 py-2 text-sm font-extrabold text-[#175242]">{videos?.length ?? 0} درس · عرض المكتبة</span>
+          </summary>
+          <div className="mt-5">
         {(videos ?? []).length === 0 ? <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-[#fffdf7] p-8 text-center text-sm text-gray-500">لا توجد دروس مسجلة حتى الآن.</div> :
           <div className="space-y-4">
             {(videos ?? []).map((video) => {
@@ -256,6 +262,8 @@ export default async function AdminLessonsPage() {
               );
             })}
           </div>}
+          </div>
+        </details>
       </section>
     </main>
   );
