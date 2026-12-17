@@ -30,24 +30,10 @@ export async function GET(
     return NextResponse.json({ error: "هذه الحصة غير متاحة لحسابك." }, { status: 404 });
   }
 
+  // The live_sessions SELECT policy calls private.can_join_live(id), so a student
+  // can only read a published session when an active package or individual assignment allows it.
+  // If RLS returns no session above, no room token can be issued.
   const isAdmin = profile?.role === "admin";
-  if (!isAdmin) {
-    if (profile?.role !== "student") {
-      return NextResponse.json({ error: "هذا الحساب غير مسموح له بدخول الحصة." }, { status: 403 });
-    }
-
-    const [{ data: individual }, { data: sessionPackages }, { data: activeSubscriptions }] = await Promise.all([
-      supabase.from("live_session_students").select("session_id").eq("session_id", id).eq("student_id", user.id).maybeSingle(),
-      supabase.from("live_session_packages").select("package_id").eq("session_id", id),
-      supabase.from("subscriptions").select("package_id").eq("student_id", user.id).eq("active", true),
-    ]);
-    const subscribedPackageIds = new Set((activeSubscriptions ?? []).map((item) => item.package_id));
-    const hasPackageAccess = (sessionPackages ?? []).some((item) => subscribedPackageIds.has(item.package_id));
-    if (!individual && !hasPackageAccess) {
-      return NextResponse.json({ error: "هذه الحصة غير مشمولة في اشتراكك." }, { status: 403 });
-    }
-  }
-
   const start = new Date(session.starts_at).getTime();
   const now = Date.now();
   const opensAt = start - 10 * 60 * 1000;
