@@ -30,6 +30,9 @@ export async function GET(
     return NextResponse.json({ error: "هذه الحصة غير متاحة لحسابك." }, { status: 404 });
   }
 
+  // The live_sessions SELECT policy calls private.can_join_live(id), so a student
+  // can only read a published session when an active package or individual assignment allows it.
+  // If RLS returns no session above, no room token can be issued.
   const isAdmin = profile?.role === "admin";
   const start = new Date(session.starts_at).getTime();
   const now = Date.now();
