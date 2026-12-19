@@ -37,6 +37,25 @@ export async function saveCourseAction(fd: FormData) {
   revalidatePath("/tajweed");
 }
 
+
+export async function saveCoursePriceAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const courseId = String(fd.get("course_id") ?? "").trim();
+  const rawPrice = String(fd.get("price_egp") ?? "").trim();
+  const price = Number(rawPrice);
+  if (!/^[0-9a-f-]{36}$/i.test(courseId)) throw new Error("معرّف الكورس غير صحيح.");
+  if (!Number.isInteger(price) || price < 150 || price > 10000) {
+    throw new Error("سعر الكورس يجب أن يكون رقمًا صحيحًا من 150 إلى 10000 جنيه.");
+  }
+  const { error } = await supabase.from("courses")
+    .update({ price_egp: price, price_approved: true })
+    .eq("id", courseId);
+  if (error) throw error;
+  revalidatePath("/admin/courses");
+  revalidatePath("/courses");
+  revalidatePath("/tajweed");
+}
+
 export async function syncCoursePlaylistAction(fd: FormData) {
   const { supabase } = await requireAdmin();
   const courseId = String(fd.get("course_id") ?? "").trim();
