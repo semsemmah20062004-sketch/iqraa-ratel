@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { createClient } from "@/lib/supabase/server";
 
 const PLAYLIST_RE = /^PL[a-zA-Z0-9_-]{10,}$/;
 
@@ -245,32 +246,16 @@ export async function createCoursesFromPlaylistsAction() {
 }
 
 
+
 export async function completeCourseLessonAction(courseId: string, lessonId: string) {
-  const { supabase } = await import("@/lib/supabase/server").then((m) => m.createClient()).then((supabase) => ({ supabase }));
+  const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
   if (userError || !user) throw new Error("سجّلي الدخول أولًا.");
 
-  const { data: lessons, error: lessonsError } = await supabase.rpc("course_lessons", { p_course: courseId });
-  if (lessonsError) throw lessonsError;
-  const rows = (lessons ?? []) as Array<{ id: string; position: number; can_watch: boolean }>;
-  const current = rows.find((lesson) => lesson.id === lessonId);
-  if (!current || !current.can_watch) throw new Error("هذا الدرس غير متاح لهذا الحساب.");
-
-  const previousIds = rows.filter((lesson) => lesson.position < current.position).map((lesson) => lesson.id);
-  if (previousIds.length) {
-    const { data: completed, error: progressError } = await supabase
-      .from("course_lesson_progress").select("video_id")
-      .eq("student_id", user.id).eq("course_id", courseId).in("video_id", previousIds);
-    if (progressError) throw progressError;
-    const completedIds = new Set((completed ?? []).map((row) => row.video_id));
-    if (previousIds.some((id) => !completedIds.has(id))) {
-      throw new Error("لازم تكمّلي الدرس السابق الأول.");
-    }
-  }
-
-  const { error: saveError } = await supabase.from("course_lesson_progress").insert({
-    student_id: user.id, course_id: courseId, video_id: lessonId,
+  const { error } = await supabase.rpc("complete_course_lesson", {
+    p_course: courseId,
+    p_video: lessonId,
   });
-  if (saveError && saveError.code !== "23505") throw saveError;
-  revalidatePath(`/courses`);
+  if (error) throw new Error(error.message || "تعذر تسجيل إكمال الدرس.");
+  revalidatePath("/courses");
 }
