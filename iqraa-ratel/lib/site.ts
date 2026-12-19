@@ -16,4 +16,5 @@ export const NAV = [
   { href: "/recitation", label: "برامج التلاوة" },
   { href: "/tajweed", label: "برامج التجويد" },
   { href: "/packages", label: "الباقات والأسعار" },
+  { href: "/courses", label: "الكورسات المسجّلة" },
 ];
