@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { SITE } from "@/lib/site";
 
 export type FormState = { error?: string; info?: string };
 
@@ -58,4 +59,30 @@ export async function logoutAction() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/");
+}
+
+export async function requestPasswordResetAction(_: FormState, fd: FormData): Promise<FormState> {
+  const email = String(fd.get("email") ?? "").trim().toLowerCase();
+  if (!EMAIL_RE.test(email)) return { error: "اكتب بريدًا إلكترونيًا صحيحًا." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${SITE.url}/auth/callback?next=/reset-password`,
+  });
+  if (error) return { error: "تعذّر إرسال رابط الاستعادة الآن. حاول مرة أخرى بعد قليل." };
+  return { info: "إذا كان البريد مسجّلًا، فسيصلك رابط لاستعادة كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها." };
+}
+
+export async function updatePasswordAction(_: FormState, fd: FormData): Promise<FormState> {
+  const password = String(fd.get("password") ?? "");
+  const confirm = String(fd.get("confirm_password") ?? "");
+  if (password.length < 8) return { error: "كلمة المرور يجب ألا تقل عن 8 أحرف." };
+  if (password !== confirm) return { error: "كلمتا المرور غير متطابقتين." };
+
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) return { error: "رابط الاستعادة غير صالح أو انتهت صلاحيته. اطلب رابطًا جديدًا." };
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) return { error: "تعذّر تحديث كلمة المرور. اطلب رابط استعادة جديدًا وحاول مرة أخرى." };
+  redirect("/dashboard?password=updated");
 }

@@ -14,6 +14,9 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
         <div className="container narrow">
           <LoginForm next={next} />
           <p className="muted" style={{ marginTop: "1rem" }}>
+            <Link href="/forgot-password" style={{ color: "var(--green-800)", fontWeight: 600 }}>نسيت كلمة المرور؟</Link>
+          </p>
+          <p className="muted" style={{ marginTop: ".5rem" }}>
             ليس لديك حساب؟ <Link href="/signup" style={{ color: "var(--green-800)", fontWeight: 600 }}>أنشئ حساباً</Link>
           </p>
         </div>
