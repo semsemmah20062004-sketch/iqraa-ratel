@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import PageHero from "@/components/PageHero";
+import CourseLessonPlayer from "@/components/CourseLessonPlayer";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -45,6 +46,10 @@ export default async function CourseDetails({ params }: { params: Promise<{ slug
     ? await supabase.from("videos").select("id,provider_video_id,thumbnail_url").in("id", videoIds).eq("published", true)
     : { data: [] as { id: string; provider_video_id: string | null; thumbnail_url: string | null }[] };
   const videoById = new Map((videos ?? []).map((video) => [video.id, video]));
+  const { data: progressRows } = user && course.owned
+    ? await supabase.from("course_lesson_progress").select("video_id").eq("course_id", course.id).eq("student_id", user.id)
+    : { data: [] as { video_id: string }[] };
+  const completedIds = new Set((progressRows ?? []).map((row) => row.video_id));
 
   return <>
     <PageHero title={course.title} lead={course.description || "كورس تجويد مسجّل على منصة اقرأ ورتّل."} />
@@ -64,14 +69,31 @@ export default async function CourseDetails({ params }: { params: Promise<{ slug
         <div style={{ display: "grid", gap: "1rem" }}>
           {lessonRows.map((lesson, index) => {
             const video = videoById.get(lesson.id);
+            const completed = completedIds.has(lesson.id);
+            const previousCompleted = lessonRows.slice(0, index).every((previous) => completedIds.has(previous.id));
+            const sequenceUnlocked = index === 0 || previousCompleted;
+            const available = lesson.can_watch && sequenceUnlocked && Boolean(video?.provider_video_id);
+            const status = !lesson.can_watch
+              ? "مقفل حتى تفعيل الاشتراك"
+              : completed
+                ? "تم إكمال الدرس"
+                : !sequenceUnlocked
+                  ? "مقفل حتى إكمال الدرس السابق"
+                  : video?.provider_video_id
+                    ? "متاح للمشاهدة"
+                    : "الفيديو غير متاح حاليًا";
             return <article className="framed" key={lesson.id}>
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "1rem", flexWrap: "wrap" }}>
                 <div><h3>{index + 1}. {lesson.title}</h3>{durationLabel(lesson.duration_seconds) ? <p className="muted">{durationLabel(lesson.duration_seconds)}</p> : null}</div>
-                <span className="muted">{lesson.can_watch && video?.provider_video_id ? "متاح للمشاهدة" : "مقفل حتى تفعيل الاشتراك"}</span>
+                <span className="muted">{status}</span>
               </div>
-              {lesson.can_watch && video?.provider_video_id ? <div style={{ position: "relative", width: "100%", paddingTop: "56.25%", marginTop: "1rem" }}>
-                <iframe src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.provider_video_id)}`} title={lesson.title} allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", border: 0, borderRadius: 10 }} />
-              </div> : null}
+              {available && video?.provider_video_id ? <CourseLessonPlayer
+                courseId={course.id}
+                lessonId={lesson.id}
+                videoId={video.provider_video_id}
+                title={lesson.title}
+                completed={completed}
+              /> : null}
             </article>;
           })}
         </div>
