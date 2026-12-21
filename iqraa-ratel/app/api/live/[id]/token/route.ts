@@ -44,7 +44,7 @@ export async function GET(
 
   const appId = process.env.JAAS_APP_ID?.trim();
   const apiKeyId = process.env.JAAS_API_KEY_ID?.trim();
-  const privateKey = process.env.JAAS_PRIVATE_KEY?.replace(/\\\\n/g, "\n").replace(/\\r?\\n/g, "\n").replace(/\\r/g, "\n").trim();
+  const privateKey = process.env.JAAS_PRIVATE_KEY?.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n").trim();
   if (!appId || !apiKeyId || !privateKey) {
     return NextResponse.json({ error: "خدمة الحصص الآمنة لم تُربط بعد. يرجى التواصل مع إدارة المنصة." }, { status: 503 });
   }
