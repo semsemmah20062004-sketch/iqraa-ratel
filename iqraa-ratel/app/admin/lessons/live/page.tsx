@@ -20,13 +20,13 @@ export default async function AdminLiveSessionsPage({ searchParams }: { searchPa
         <Link href="/admin/lessons/live/new" className="rounded-xl bg-[#175242] px-6 py-3 font-bold text-white hover:bg-[#0a2a21]">＋ إضافة حصة جديدة</Link>
       </div>
       {created === "1" && <div role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">تم حفظ الحصة بنجاح.</div>}
-      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّثي الصفحة وحاولي مرة أخرى.</p> : <>
+      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّثي الصفحة وحاول مرة أخرى.</p> : <>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص القادمة</p><strong className="text-2xl text-[#175242]">{upcoming.length}</strong></div>
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص المكتملة</p><strong className="text-2xl text-[#175242]">{completed.length}</strong></div>
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص الملغاة</p><strong className="text-2xl text-[#9a4b37]">{cancelled.length}</strong></div>
         </div>
-        {rows.length === 0 && <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-white p-10 text-center"><p className="mb-2 text-lg font-bold text-[#173d31]">لسه مفيش حصص مضافة</p><p className="mb-5 text-sm text-gray-500">ابدئي بإضافة أول حصة مباشرة.</p><Link href="/admin/lessons/live/new" className="inline-flex rounded-xl bg-[#175242] px-6 py-3 font-bold text-white">إضافة أول حصة</Link></div>}
+        {rows.length === 0 && <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-white p-10 text-center"><p className="mb-2 text-lg font-bold text-[#173d31]">لسه مفيش حصص مضافة</p><p className="mb-5 text-sm text-gray-500">ابدأ بإضافة أول حصة مباشرة.</p><Link href="/admin/lessons/live/new" className="inline-flex rounded-xl bg-[#175242] px-6 py-3 font-bold text-white">إضافة أول حصة</Link></div>}
         {rows.length > 0 && <div className="grid gap-4 md:grid-cols-2">{rows.map((s) => {
           const isCancelled = s.status === "cancelled";
           const isCompleted = s.status === "completed";
