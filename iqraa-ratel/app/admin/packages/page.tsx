@@ -105,7 +105,7 @@ export default async function AdminPackages() {
 
           <div className="form framed package-add-card">
             <h2>إضافة باقة جديدة</h2>
-            <p>أضيفي باقة جديدة لتظهر للطلاب على الموقع.</p>
+            <p>أضف باقة جديدة لتظهر للطلاب على الموقع.</p>
             <form action={savePackageAction} className="form">
               <Fields />
               <button className="btn btn-gold package-save">
