@@ -42,7 +42,7 @@ export default async function Tajweed() {
 
   return (
     <>
-      <PageHero title="برامج التجويد" lead="اختاري قائمة التشغيل التي تناسبك. كل قائمة لها اشتراك مستقل وسعر واضح، وبعد موافقة المعلمة يُفتح محتواها." />
+      <PageHero title="برامج التجويد" lead="اختر قائمة التشغيل التي تناسبك. كل قائمة لها اشتراك مستقل وسعر واضح، وبعد موافقة المعلمة يُفتح محتواها." />
       <section className="section">
         <div className="container">
           <div className="section-head">
