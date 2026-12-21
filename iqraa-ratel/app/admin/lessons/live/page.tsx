@@ -1,21 +1,44 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import CancelLiveSessionButton from "@/components/CancelLiveSessionButton";
 
 export const dynamic = "force-dynamic";
 export default async function AdminLiveSessionsPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
   const { created } = await searchParams;
   const { supabase } = await requireAdmin();
-  const { data: sessions, error } = await supabase.from("live_sessions").select("id,title,description,starts_at,duration_minutes,published").order("starts_at", { ascending: true });
+  const { data: sessions, error } = await supabase.from("live_sessions")
+    .select("id,title,description,starts_at,duration_minutes,published,status,cancel_reason,cancelled_at")
+    .order("starts_at", { ascending: true });
+  const rows = sessions ?? [];
+  const upcoming = rows.filter((s) => s.status === "scheduled");
+  const cancelled = rows.filter((s) => s.status === "cancelled");
+  const completed = rows.filter((s) => s.status === "completed");
   return (
     <main dir="rtl" className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <div><Link href="/admin/lessons" className="mb-3 inline-block text-sm font-semibold text-[#175242]">← إدارة الدروس</Link><h1 className="mb-2 text-3xl font-bold text-[#173d31]">الحصص المباشرة</h1><p className="mb-0 text-sm text-gray-500">هنا تتابعين مواعيد الحصص وتفتحين غرفة المعلمة.</p></div>
+        <div><Link href="/admin/lessons" className="mb-3 inline-block text-sm font-semibold text-[#175242]">← إدارة الدروس</Link><h1 className="mb-2 text-3xl font-bold text-[#173d31]">الحصص المباشرة</h1><p className="mb-0 text-sm text-gray-500">إدارة المواعيد ومتابعة الحصص القادمة والملغاة والمكتملة.</p></div>
         <Link href="/admin/lessons/live/new" className="rounded-xl bg-[#175242] px-6 py-3 font-bold text-white hover:bg-[#0a2a21]">＋ إضافة حصة جديدة</Link>
       </div>
-      {created === "1" && <div role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">تم حفظ الحصة بنجاح. يمكنك فتح غرفة المعلمة من بطاقة الحصة عند موعدها.</div>}
-      <div className="rounded-2xl border border-[#d7e5d8] bg-[#f2f8f2] p-4 text-sm leading-7 text-[#456457]">لإضافة موعد جديد اضغطي «إضافة حصة جديدة»، املئي البيانات ثم احفظي. عند موعد الحصة افتحي الغرفة من الزر الموجود في بطاقة الحصة.</div>
-      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّثي الصفحة وحاولي مرة أخرى.</p> : (sessions ?? []).length === 0 ? <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-white p-10 text-center"><p className="mb-2 text-lg font-bold text-[#173d31]">لسه مفيش حصص مضافة</p><p className="mb-5 text-sm text-gray-500">ابدئي بإضافة أول حصة مباشرة.</p><Link href="/admin/lessons/live/new" className="inline-flex rounded-xl bg-[#175242] px-6 py-3 font-bold text-white">إضافة أول حصة</Link></div> :
-      <div className="grid gap-4 md:grid-cols-2">{(sessions ?? []).map((s) => <article key={s.id} className="rounded-2xl border border-[#e5dcc8] bg-white p-5 shadow-sm"><div className="mb-3 flex items-start justify-between gap-3"><h2 className="mb-0 text-lg font-bold text-[#173d31]">{s.title}</h2><span className={s.published ? "rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800" : "rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-600"}>{s.published ? "ظاهرة للطلاب" : "مسودة"}</span></div><p className="mb-2 text-sm text-gray-600">{new Date(s.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p><p className="mb-4 text-sm text-gray-500">المدة: {s.duration_minutes} دقيقة</p><Link href={`/live/${s.id}`} className="inline-flex rounded-xl bg-[#175242] px-5 py-2.5 text-sm font-bold text-white">فتح غرفة الحصة</Link></article>)}</div>}
+      {created === "1" && <div role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">تم حفظ الحصة بنجاح.</div>}
+      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّثي الصفحة وحاولي مرة أخرى.</p> : <>
+        <div className="grid gap-3 sm:grid-cols-3">
+          <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص القادمة</p><strong className="text-2xl text-[#175242]">{upcoming.length}</strong></div>
+          <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص المكتملة</p><strong className="text-2xl text-[#175242]">{completed.length}</strong></div>
+          <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص الملغاة</p><strong className="text-2xl text-[#9a4b37]">{cancelled.length}</strong></div>
+        </div>
+        {rows.length === 0 && <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-white p-10 text-center"><p className="mb-2 text-lg font-bold text-[#173d31]">لسه مفيش حصص مضافة</p><p className="mb-5 text-sm text-gray-500">ابدئي بإضافة أول حصة مباشرة.</p><Link href="/admin/lessons/live/new" className="inline-flex rounded-xl bg-[#175242] px-6 py-3 font-bold text-white">إضافة أول حصة</Link></div>}
+        {rows.length > 0 && <div className="grid gap-4 md:grid-cols-2">{rows.map((s) => {
+          const isCancelled = s.status === "cancelled";
+          const isCompleted = s.status === "completed";
+          return <article key={s.id} className="rounded-2xl border border-[#e5dcc8] bg-white p-5 shadow-sm">
+            <div className="mb-3 flex items-start justify-between gap-3"><h2 className="mb-0 text-lg font-bold text-[#173d31]">{s.title}</h2><span className={isCancelled ? "rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800" : isCompleted ? "rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700" : "rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800"}>{isCancelled ? "ملغاة" : isCompleted ? "مكتملة" : s.published ? "ظاهرة للطلاب" : "مسودة"}</span></div>
+            <p className="mb-2 text-sm text-gray-600">{new Date(s.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
+            <p className="mb-4 text-sm text-gray-500">المدة: {s.duration_minutes} دقيقة</p>
+            {isCancelled && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">تم الإلغاء{ s.cancel_reason ? `: ${s.cancel_reason}` : "" }{s.cancelled_at ? ` — ${new Date(s.cancelled_at).toLocaleDateString("ar-EG")}` : ""}</p>}
+            {!isCancelled && !isCompleted && <div className="flex flex-wrap items-center gap-2"><Link href={`/live/${s.id}`} className="inline-flex rounded-xl bg-[#175242] px-5 py-2.5 text-sm font-bold text-white">فتح غرفة الحصة</Link><CancelLiveSessionButton sessionId={s.id}/></div>}
+          </article>;
+        })}</div>}
+      </>}
     </main>
   );
 }

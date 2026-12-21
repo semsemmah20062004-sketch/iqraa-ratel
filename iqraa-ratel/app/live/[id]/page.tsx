@@ -18,7 +18,7 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
 
   const [{ data: profile }, { data: session }] = await Promise.all([
     supabase.from("profiles").select("full_name, role").eq("id", user.id).single(),
-    supabase.from("live_sessions").select("id,title,description,starts_at,duration_minutes,published").eq("id", id).maybeSingle(),
+    supabase.from("live_sessions").select("id,title,description,starts_at,duration_minutes,published,status,cancel_reason").eq("id", id).maybeSingle(),
   ]);
   if (!session) notFound();
 
@@ -30,7 +30,8 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
   const opensAt = startsAt - 10 * 60 * 1000;
   const closesAt = startsAt + (Number(session.duration_minutes) + 30) * 60 * 1000;
   const now = Date.now();
-  const canEnter = isAdmin || (session.published && now >= opensAt && now <= closesAt);
+  const isCancelled = session.status === "cancelled";
+  const canEnter = !isCancelled && (isAdmin || (session.published && now >= opensAt && now <= closesAt));
 
   let isJaasRoom = false;
   try {
@@ -49,7 +50,8 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
           <div className="framed">
             <p><strong>موعد الحصة:</strong> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
             <p><strong>المدة:</strong> {session.duration_minutes} دقيقة</p>
-            {!canEnter && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
+            {isCancelled && <div role="status" className="form-error" style={{ marginTop: "1rem" }}><strong>هذه الحصة ملغاة.</strong>{session.cancel_reason ? ` سبب الإلغاء: ${session.cancel_reason}` : " لن يكون الدخول إلى غرفة الحصة متاحًا."}</div>}
+            {!canEnter && !isCancelled && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
             {!session.published && isAdmin && <p className="muted">هذه الحصة غير منشورة للطلاب.</p>}
           </div>
           {canEnter && isJaasRoom ? (
