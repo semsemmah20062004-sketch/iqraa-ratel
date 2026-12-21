@@ -18,7 +18,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
     <main dir="rtl" className="space-y-8">
       <header>
         <h1 className="text-2xl font-bold">إدارة كورسات التجويد</h1>
-        <p className="mt-2 text-sm text-gray-600">راجعي محتوى كل كورس، حددي سعره واعتمديه، ثم انشريه للطلاب. لن يظهر أي كورس قبل اعتماد سعره ونشره.</p>
+        <p className="mt-2 text-sm text-gray-600">راجع محتوى كل كورس، حدد سعره واعتمديه، ثم انشريه للطلاب. لن يظهر أي كورس قبل اعتماد سعره ونشره.</p>
       </header>
 
       <section className="rounded-2xl border border-green-200 bg-green-50 p-5">
@@ -36,7 +36,7 @@ export default async function AdminCoursesPage({ searchParams }: { searchParams:
           <input name="title" required minLength={2} maxLength={200} placeholder="اسم الكورس" className="rounded-xl border p-3" />
           <textarea name="description" placeholder="وصف مختصر للكورس" className="rounded-xl border p-3" />
           <input name="cover_url" type="url" placeholder="رابط صورة الغلاف (اختياري)" className="rounded-xl border p-3" />
-          <p className="text-xs text-gray-500">بعد الحفظ، حددي السعر واعتمديه من بطاقة الكورس.</p>
+          <p className="text-xs text-gray-500">بعد الحفظ، حدد السعر واعتمديه من بطاقة الكورس.</p>
           <button className="rounded-xl bg-green-700 p-3 font-bold text-white">حفظ الكورس كمسودة</button>
         </form>
       </section>
