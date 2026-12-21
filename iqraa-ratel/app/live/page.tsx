@@ -13,7 +13,7 @@ export default async function LiveSessionsPage() {
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("full_name, role").eq("id", user.id).single();
   const query = supabase.from("live_sessions")
-    .select("id,title,description,starts_at,duration_minutes,published")
+    .select("id,title,description,starts_at,duration_minutes,published,status,cancel_reason")
     .order("starts_at", { ascending: true });
   const result = profile?.role === "admin" ? await query : await query.eq("published", true);
   const sessions = result.data ?? [];
@@ -31,8 +31,9 @@ export default async function LiveSessionsPage() {
               {session.description && <p>{session.description}</p>}
               <p className="muted">{new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
               <p>المدة: {session.duration_minutes} دقيقة</p>
+              {session.status === "cancelled" && <p className="form-error">الحصة ملغاة{session.cancel_reason ? `: ${session.cancel_reason}` : ""} — لا يمكن الدخول إليها.</p>}
               {!session.published && profile?.role === "admin" && <p className="muted">غير منشورة للطلاب</p>}
-              <Link href={`/live/${session.id}`} className="btn btn-green btn-sm">{profile?.role === "admin" ? "فتح غرفة المعلمة" : "تفاصيل الحصة والدخول"}</Link>
+              {session.status === "cancelled" ? <span className="muted">تم إلغاء الحصة</span> : <Link href={`/live/${session.id}`} className="btn btn-green btn-sm">{profile?.role === "admin" ? "فتح غرفة المعلمة" : "تفاصيل الحصة والدخول"}</Link>}
             </article>
           ))}
         </div>
