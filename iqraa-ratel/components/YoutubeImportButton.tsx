@@ -59,8 +59,8 @@ export default function YoutubeImportButton() {
         </button>
       </div>
       <p className="mt-3 text-xs leading-6 text-green-900">
-        الفيديوهات الجديدة تُحفظ كمسودات غير منشورة ولا تُربط بأي باقة تلقائيًا. راجعي كل فيديو،
-        اختاري الباقة المناسبة، ثم انشريه من قسم الدروس المسجلة.
+        الفيديوهات الجديدة تُحفظ كمسودات غير منشورة ولا تُربط بأي باقة تلقائيًا. راجع كل فيديو،
+        اختر الباقة المناسبة، ثم انشريه من قسم الدروس المسجلة.
       </p>
       {message && <p role="status" aria-live="polite" className="mt-3 rounded-lg bg-white p-3 text-sm">{message}</p>}
     </div>

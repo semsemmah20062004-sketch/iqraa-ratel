@@ -73,7 +73,7 @@ export async function reviewPaymentAction(fd: FormData) {
   }
 
   if (!data || data.length === 0) {
-    throw new Error("لم يتم تعديل الطلب. راجعي حالة الطلب وصلاحيات الحساب.");
+    throw new Error("لم يتم تعديل الطلب. راجع حالة الطلب وصلاحيات الحساب.");
   }
 
   revalidatePath("/admin/payments");
@@ -125,7 +125,7 @@ export async function saveVideoAction(fd: FormData) {
   const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
 
   if (!title || !youtubeUrl || !packageIds.length) {
-    throw new Error("أكملي بيانات الدرس واختاري الباقة.");
+    throw new Error("أكمل بيانات الدرس واختر الباقة.");
   }
 
   let videoId = "";
@@ -150,7 +150,7 @@ export async function saveVideoAction(fd: FormData) {
   }
 
   if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-    throw new Error("تأكدي إنك حطيتي رابط فيديو يوتيوب صحيح.");
+    throw new Error("تأكد إنك حطيتي رابط فيديو يوتيوب صحيح.");
   }
 
   if (thumbnailUrl && !/^https:\/\//i.test(thumbnailUrl)) {
@@ -216,12 +216,12 @@ export async function saveLiveSessionAction(fd: FormData) {
     const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
     const timezoneOffset = Number(fd.get("timezone_offset"));
 
-    if (!title || !startsAt) throw new Error("اكتبي عنوان الحصة وحددي موعدها.");
+    if (!title || !startsAt) throw new Error("اكتب عنوان الحصة وحدد موعدها.");
     if (!Number.isInteger(duration) || duration < 1 || duration > 300) {
-      throw new Error("اختاري مدة صحيحة للحصة.");
+      throw new Error("اختر مدة صحيحة للحصة.");
     }
     if (!Number.isInteger(timezoneOffset) || Math.abs(timezoneOffset) > 840) {
-      throw new Error("تعذّر قراءة توقيت الجهاز. حدّثي الصفحة وحاولي مرة أخرى.");
+      throw new Error("تعذّر قراءة توقيت الجهاز. حدّثي الصفحة وحاول مرة أخرى.");
     }
 
     // datetime-local contains the browser's wall-clock time without a timezone.
@@ -229,12 +229,12 @@ export async function saveLiveSessionAction(fd: FormData) {
     const date = new Date(`${startsAt}:00Z`);
     date.setMinutes(date.getMinutes() + timezoneOffset);
     if (Number.isNaN(date.getTime()) || date.getTime() <= Date.now()) {
-      throw new Error("موعد الحصة لازم يكون في المستقبل. اختاري وقتًا لاحقًا للوقت الحالي.");
+      throw new Error("موعد الحصة لازم يكون في المستقبل. اختر وقتًا لاحقًا للوقت الحالي.");
     }
 
     if (accessType === "individual") {
       if (!/^[0-9a-f-]{36}$/i.test(studentId)) {
-        throw new Error("اختاري الطالب صاحب الحصة الفردية.");
+        throw new Error("اختر الطالب صاحب الحصة الفردية.");
       }
       const { data: activeSubs, error: subsError } = await supabase
         .from("subscriptions").select("package_id").eq("student_id", studentId).eq("active", true);
@@ -246,16 +246,16 @@ export async function saveLiveSessionAction(fd: FormData) {
       if (eligibleError) throw eligibleError;
       if (!eligible?.length) throw new Error("هذا الطالب لا يملك اشتراك تلاوة فردي فعالًا.");
     } else if (accessType === "group") {
-      if (!packageIds.length) throw new Error("اختاري باقة واحدة على الأقل للحصة الجماعية.");
+      if (!packageIds.length) throw new Error("اختر باقة واحدة على الأقل للحصة الجماعية.");
       const { data: allowedPackages, error: packageError } = await supabase
         .from("packages").select("id").in("id", packageIds).eq("active", true)
         .in("category", ["recitation_group", "tajweed_live"]);
       if (packageError) throw packageError;
       if (!allowedPackages || allowedPackages.length !== packageIds.length) {
-        throw new Error("اختيار الباقات غير صحيح. حدّثي الصفحة وحاولي مرة أخرى.");
+        throw new Error("اختيار الباقات غير صحيح. حدّثي الصفحة وحاول مرة أخرى.");
       }
     } else {
-      throw new Error("اختاري نوع الحصة.");
+      throw new Error("اختر نوع الحصة.");
     }
 
     const jaasAppId = process.env.JAAS_APP_ID?.trim();
@@ -298,8 +298,8 @@ export async function saveLiveSessionAction(fd: FormData) {
   } catch (error) {
     console.error("saveLiveSessionAction failed:", error);
     const message = error instanceof Error ? error.message : "";
-    const known = /^(اكتبي|اختاري|موعد الحصة|تعذّر قراءة|هذا الطالب|اختيار الباقات|إعداد غرفة)/.test(message);
-    const friendly = known ? message : "حصلت مشكلة أثناء حفظ الحصة. لم يتم تأكيد الحفظ؛ راجعي البيانات وحاولي مرة أخرى.";
+    const known = /^(اكتب|اختر|موعد الحصة|تعذّر قراءة|هذا الطالب|اختيار الباقات|إعداد غرفة)/.test(message);
+    const friendly = known ? message : "حصلت مشكلة أثناء حفظ الحصة. لم يتم تأكيد الحفظ؛ راجع البيانات وحاول مرة أخرى.";
     redirect(`/admin/lessons/live/new?error=${encodeURIComponent(friendly)}`);
   }
 
@@ -327,7 +327,7 @@ export async function cancelLiveSessionAction(fd: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error) throw new Error("تعذّر إلغاء الحصة. حدّثي الصفحة وحاولي مرة أخرى.");
+  if (error) throw new Error("تعذّر إلغاء الحصة. حدّثي الصفحة وحاول مرة أخرى.");
   if (!data) throw new Error("الحصة ملغاة بالفعل أو لم تعد مجدولة.");
 
   revalidatePath("/admin/lessons/live");

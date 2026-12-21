@@ -59,7 +59,7 @@ export default async function AdminPayments() {
     <>
       <PageHero
         title="مراجعة المدفوعات"
-        lead="راجعي صورة التحويل ثم وافقي أو ارفضي. الموافقة تفعّل الاشتراك تلقائياً."
+        lead="راجع صورة التحويل ثم وافقي أو ارفضي. الموافقة تفعّل الاشتراك تلقائياً."
       />
 
       <section className="section">

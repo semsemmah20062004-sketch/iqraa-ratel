@@ -30,10 +30,10 @@ export default async function CoursesPage() {
   ]);
 
   return <>
-    <PageHero title="كورسات التجويد المسجّلة" lead="اختاري الكورس المناسب، وتعرّفي على محتواه قبل الاشتراك. يُفتح المحتوى بعد اعتماد الاشتراك من المعلمة." />
+    <PageHero title="كورسات التجويد المسجّلة" lead="اختر الكورس المناسب، وتعرّفي على محتواه قبل الاشتراك. يُفتح المحتوى بعد اعتماد الاشتراك من المعلمة." />
     <section className="section">
       <div className="container">
-        {error ? <p className="form-error">تعذّر تحميل الكورسات حاليًا. حاولي مرة أخرى بعد قليل.</p> : null}
+        {error ? <p className="form-error">تعذّر تحميل الكورسات حاليًا. حاول مرة أخرى بعد قليل.</p> : null}
         {!error && (!courses || courses.length === 0) ? <div className="framed"><h2>الكورسات قيد التجهيز</h2><p className="muted">سيتم عرض الكورسات هنا فور اعتمادها وإتاحتها للطلاب.</p></div> : null}
         <div className="grid grid-2">
           {((courses ?? []) as Course[]).map((course) => <article className="framed" key={course.id}>

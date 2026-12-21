@@ -20,7 +20,7 @@ function parseYoutubeId(value: string) {
 }
 
 async function validatePackages(supabase: any, packageIds: string[]) {
-  if (!packageIds.length) throw new Error("اختاري باقة واحدة على الأقل.");
+  if (!packageIds.length) throw new Error("اختر باقة واحدة على الأقل.");
   const { data, error } = await supabase
     .from("packages")
     .select("id")
@@ -40,7 +40,7 @@ export async function updateVideoAction(fd: FormData) {
   const thumbnail = String(fd.get("thumbnail_url") ?? "").trim();
   const packageIds = [...new Set(fd.getAll("package_ids").map(String))];
 
-  if (!id || !title || !youtubeId) throw new Error("راجعي عنوان الدرس ورابط يوتيوب.");
+  if (!id || !title || !youtubeId) throw new Error("راجع عنوان الدرس ورابط يوتيوب.");
   if (thumbnail && !/^https:\/\//i.test(thumbnail)) throw new Error("رابط الصورة يجب أن يبدأ بـ https://");
   await validatePackages(supabase, packageIds);
 

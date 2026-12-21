@@ -16,7 +16,7 @@ export default async function AdminLessonsHome() {
       <header className="rounded-3xl bg-[#0a2a21] p-7 text-white sm:p-10">
         <p className="mb-2 text-sm font-semibold text-[#e3c995]">مساحة المعلمة</p>
         <h1 className="mb-3 text-3xl font-bold sm:text-4xl">إدارة الدروس</h1>
-        <p className="mb-0 max-w-2xl text-sm leading-7 text-white/80">اختاري القسم الذي تريدين العمل عليه. كل مهمة لها صفحة مستقلة وخطوات واضحة.</p>
+        <p className="mb-0 max-w-2xl text-sm leading-7 text-white/80">اختر القسم الذي تريد العمل عليه. كل مهمة لها صفحة مستقلة وخطوات واضحة.</p>
         <div className="mt-7 grid grid-cols-3 gap-3 text-center">
           <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{sessionsCount ?? 0}</strong><span className="text-xs text-white/80">حصة مباشرة</span></div>
           <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{videosCount ?? 0}</strong><span className="text-xs text-white/80">درس مسجل</span></div>
