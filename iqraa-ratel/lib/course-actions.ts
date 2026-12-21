@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { createClient } from "@/lib/supabase/server";
 
 const PLAYLIST_RE = /^PL[a-zA-Z0-9_-]{10,}$/;
 
@@ -242,4 +243,19 @@ export async function createCoursesFromPlaylistsAction() {
   revalidatePath("/admin/courses");
   revalidatePath("/tajweed");
   redirect(`/admin/courses?created=${created}&linked=${linked}&playlists=${channelPlaylists.length}&skipped=${skipped}`);
+}
+
+
+
+export async function completeCourseLessonAction(courseId: string, lessonId: string) {
+  const supabase = await createClient();
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error("سجّلي الدخول أولًا.");
+
+  const { error } = await supabase.rpc("complete_course_lesson", {
+    p_course: courseId,
+    p_video: lessonId,
+  });
+  if (error) throw new Error(error.message || "تعذر تسجيل إكمال الدرس.");
+  revalidatePath("/courses");
 }

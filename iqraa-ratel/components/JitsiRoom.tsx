@@ -20,6 +20,52 @@ declare global {
   }
 }
 
+let jaasApiPromise: Promise<void> | null = null;
+
+function loadJaasApi(appId: string): Promise<void> {
+  if (window.JitsiMeetExternalAPI) return Promise.resolve();
+  if (jaasApiPromise) return jaasApiPromise;
+
+  jaasApiPromise = new Promise((resolve, reject) => {
+    let settled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const finish = () => {
+      if (settled || !window.JitsiMeetExternalAPI) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      resolve();
+    };
+    const fail = () => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      jaasApiPromise = null;
+      reject(new Error("تعذّر تحميل غرفة الحصة. حدّثي الصفحة أو جرّبي متصفحاً آخر."));
+    };
+
+    let script = document.querySelector<HTMLScriptElement>('script[data-jaas-api="true"]');
+    if (!script) {
+      script = document.createElement("script");
+      script.src = `https://8x8.vc/${appId}/external_api.js`;
+      script.async = true;
+      script.dataset.jaasApi = "true";
+      script.onerror = fail;
+      document.body.appendChild(script);
+    }
+
+    const startedAt = Date.now();
+    const poll = () => {
+      if (settled) return;
+      if (window.JitsiMeetExternalAPI) return finish();
+      if (Date.now() - startedAt > 15000) return fail();
+      timer = setTimeout(poll, 100);
+    };
+    poll();
+  });
+
+  return jaasApiPromise;
+}
+
 export default function JitsiRoom({
   sessionId,
   displayName,
@@ -40,51 +86,29 @@ export default function JitsiRoom({
         const response = await fetch(`/api/live/${sessionId}/token`, { cache: "no-store" });
         const payload = await response.json();
         if (!response.ok) throw new Error(payload.error || "تعذّر التحقق من صلاحية دخولك للحصة.");
-        if (cancelled) return;
+        await loadJaasApi(payload.appId);
+        if (cancelled || !containerRef.current || !window.JitsiMeetExternalAPI) return;
 
-        const start = () => {
-          if (cancelled || !containerRef.current || !window.JitsiMeetExternalAPI) return;
-          api = new window.JitsiMeetExternalAPI("8x8.vc", {
-            roomName: payload.roomName,
-            jwt: payload.jwt,
-            parentNode: containerRef.current,
-            width: "100%",
-            height: "100%",
-            userInfo: { displayName },
-            configOverwrite: {
-              prejoinConfig: { enabled: true },
-              startWithAudioMuted: true,
-              startWithVideoMuted: true,
-              disableDeepLinking: true,
-              enableWelcomePage: false,
-            },
-            interfaceConfigOverwrite: {
-              APP_NAME: "اقرأ ورتّل",
-              MOBILE_APP_PROMO: false,
-            },
-          });
-          setLoading(false);
-        };
-
-        if (window.JitsiMeetExternalAPI) {
-          start();
-        } else {
-          const existing = document.querySelector<HTMLScriptElement>('script[data-jaas-api="true"]');
-          const script = existing ?? document.createElement("script");
-          if (!existing) {
-            script.src = `https://8x8.vc/${payload.appId}/external_api.js`;
-            script.async = true;
-            script.dataset.jaasApi = "true";
-            document.body.appendChild(script);
-          }
-          script.addEventListener("load", start, { once: true });
-          script.addEventListener("error", () => {
-            if (!cancelled) {
-              setError("تعذّر تحميل غرفة الحصة. حدّثي الصفحة أو جرّبي متصفحاً آخر.");
-              setLoading(false);
-            }
-          }, { once: true });
-        }
+        api = new window.JitsiMeetExternalAPI("8x8.vc", {
+          roomName: payload.roomName,
+          jwt: payload.jwt,
+          parentNode: containerRef.current,
+          width: "100%",
+          height: "100%",
+          userInfo: { displayName },
+          configOverwrite: {
+            prejoinConfig: { enabled: true },
+            startWithAudioMuted: true,
+            startWithVideoMuted: true,
+            disableDeepLinking: true,
+            enableWelcomePage: false,
+          },
+          interfaceConfigOverwrite: {
+            APP_NAME: "اقرأ ورتّل",
+            MOBILE_APP_PROMO: false,
+          },
+        });
+        setLoading(false);
       } catch (e) {
         if (!cancelled) {
           setError(e instanceof Error ? e.message : "حدث خطأ أثناء فتح الحصة.");

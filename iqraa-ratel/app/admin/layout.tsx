@@ -9,7 +9,9 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     { href: "/admin/students", label: "الطلاب والاشتراكات" },
     { href: "/admin/packages", label: "الباقات والأسعار" },
     { href: "/admin/lessons", label: "إدارة الدروس" },
-    { href: "/admin/courses", label: "إدارة الكورسات" },
+    { href: "/admin/lessons/live", label: "الحصص المباشرة" },
+    { href: "/admin/courses", label: "الكورسات" },
+    { href: "/admin/messages", label: "رسائل التواصل" },
     { href: "/admin/settings", label: "الإعدادات" },
   ];
   return (

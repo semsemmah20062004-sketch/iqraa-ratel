@@ -259,8 +259,10 @@ export async function saveLiveSessionAction(fd: FormData) {
     }
 
     const jaasAppId = process.env.JAAS_APP_ID?.trim();
-    if (!jaasAppId || !/^vpaas-magic-cookie-[a-z0-9-]+$/i.test(jaasAppId)) {
-      throw new Error("إعداد غرفة الحصص لم يكتمل بعد. يلزم ربط حساب Jitsi الآمن أولًا.");
+    const jaasApiKeyId = process.env.JAAS_API_KEY_ID?.trim();
+    const jaasPrivateKey = process.env.JAAS_PRIVATE_KEY?.trim();
+    if (!jaasAppId || !/^vpaas-magic-cookie-[a-z0-9-]+$/i.test(jaasAppId) || !jaasApiKeyId || !jaasPrivateKey) {
+      throw new Error("إعداد غرفة الحصص غير مكتمل. يلزم ضبط JAAS_APP_ID وJAAS_API_KEY_ID وJAAS_PRIVATE_KEY في Vercel قبل إنشاء الحصص.");
     }
     const roomName = `iqraa-ratel-${crypto.randomUUID().replace(/-/g, "")}`;
     const meetingUrl = `https://8x8.vc/${jaasAppId}/${roomName}`;
