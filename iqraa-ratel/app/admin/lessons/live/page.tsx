@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
 import CancelLiveSessionButton from "@/components/CancelLiveSessionButton";
+import RestoreLiveSessionButton from "@/components/RestoreLiveSessionButton";
 
 export const dynamic = "force-dynamic";
 export default async function AdminLiveSessionsPage({ searchParams }: { searchParams: Promise<{ created?: string }> }) {
@@ -34,7 +35,7 @@ export default async function AdminLiveSessionsPage({ searchParams }: { searchPa
             <div className="mb-3 flex items-start justify-between gap-3"><h2 className="mb-0 text-lg font-bold text-[#173d31]">{s.title}</h2><span className={isCancelled ? "rounded-full bg-red-50 px-3 py-1 text-xs font-bold text-red-800" : isCompleted ? "rounded-full bg-gray-100 px-3 py-1 text-xs font-bold text-gray-700" : "rounded-full bg-green-50 px-3 py-1 text-xs font-bold text-green-800"}>{isCancelled ? "ملغاة" : isCompleted ? "مكتملة" : s.published ? "ظاهرة للطلاب" : "مسودة"}</span></div>
             <p className="mb-2 text-sm text-gray-600">{new Date(s.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
             <p className="mb-4 text-sm text-gray-500">المدة: {s.duration_minutes} دقيقة</p>
-            {isCancelled && <p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">تم الإلغاء{ s.cancel_reason ? `: ${s.cancel_reason}` : "" }{s.cancelled_at ? ` — ${new Date(s.cancelled_at).toLocaleDateString("ar-EG")}` : ""}</p>}
+            {isCancelled && <><p className="mb-4 rounded-xl bg-red-50 p-3 text-sm text-red-800">تم الإلغاء{ s.cancel_reason ? `: ${s.cancel_reason}` : "" }{s.cancelled_at ? ` — ${new Date(s.cancelled_at).toLocaleDateString("ar-EG")}` : ""}</p><RestoreLiveSessionButton sessionId={s.id} /></>}
             {!isCancelled && !isCompleted && <div className="flex flex-wrap items-center gap-2"><Link href={`/live/${s.id}`} className="inline-flex rounded-xl bg-[#175242] px-5 py-2.5 text-sm font-bold text-white">فتح غرفة الحصة</Link><CancelLiveSessionButton sessionId={s.id}/></div>}
           </article>;
         })}</div>}
