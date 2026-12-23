@@ -335,3 +335,28 @@ export async function cancelLiveSessionAction(fd: FormData) {
   revalidatePath(`/live/${id}`);
   revalidatePath("/dashboard");
 }
+
+
+export async function restoreLiveSessionAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+    throw new Error("رقم الحصة غير صالح.");
+  }
+
+  const { data, error } = await supabase
+    .from("live_sessions")
+    .update({ status: "scheduled", cancelled_at: null, cancel_reason: null })
+    .eq("id", id)
+    .eq("status", "cancelled")
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw new Error("تعذّرت إعادة تفعيل الحصة. حاول مرة أخرى.");
+  if (!data) throw new Error("الحصة ليست ملغاة أو تم تعديل حالتها بالفعل.");
+
+  revalidatePath("/admin/lessons/live");
+  revalidatePath("/live");
+  revalidatePath(`/live/${id}`);
+  revalidatePath("/dashboard");
+}

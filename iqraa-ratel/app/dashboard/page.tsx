@@ -12,6 +12,7 @@ const tiles = [
   { href: "/my-courses", title: "كورساتي", description: "مكتبتك التعليمية والكورسات التي تم تفعيلها لحسابك." },
   { href: "/live", title: "حصصي المباشرة", description: "مواعيد الحصص وروابط الدخول عند إتاحتها." },
   { href: "/payment", title: "المدفوعات", description: "إتمام طلب اشتراك جديد وإرسال إثبات التحويل." },
+  { href: "/account", title: "بيانات حسابي", description: "تحديث الاسم ورقم الهاتف المرتبطين بحسابك." },
 ];
 
 export default async function Dashboard() {
