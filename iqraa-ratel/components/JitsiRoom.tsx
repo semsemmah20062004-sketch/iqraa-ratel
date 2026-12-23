@@ -40,7 +40,7 @@ function loadJaasApi(appId: string): Promise<void> {
       settled = true;
       if (timer) clearTimeout(timer);
       jaasApiPromise = null;
-      reject(new Error("تعذّر تحميل غرفة الحصة. حدّثي الصفحة أو جرّبي متصفحاً آخر."));
+      reject(new Error("تعذّر تحميل غرفة الحصة. حدّث الصفحة أو جرّب متصفحًا آخر."));
     };
 
     let script = document.querySelector<HTMLScriptElement>('script[data-jaas-api="true"]');
