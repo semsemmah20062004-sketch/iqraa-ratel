@@ -20,7 +20,7 @@ export default async function AdminLiveSessionsPage({ searchParams }: { searchPa
         <Link href="/admin/lessons/live/new" className="rounded-xl bg-[#175242] px-6 py-3 font-bold text-white hover:bg-[#0a2a21]">＋ إضافة حصة جديدة</Link>
       </div>
       {created === "1" && <div role="status" className="rounded-2xl border border-green-200 bg-green-50 p-4 text-sm font-semibold text-green-800">تم حفظ الحصة بنجاح.</div>}
-      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّثي الصفحة وحاول مرة أخرى.</p> : <>
+      {error ? <p className="rounded-xl bg-red-50 p-4 text-red-700">تعذّر تحميل الحصص. حدّث الصفحة وحاول مرة أخرى.</p> : <>
         <div className="grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص القادمة</p><strong className="text-2xl text-[#175242]">{upcoming.length}</strong></div>
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص المكتملة</p><strong className="text-2xl text-[#175242]">{completed.length}</strong></div>
