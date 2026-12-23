@@ -77,7 +77,7 @@ export default async function AdminStudents() {
         <div className="container grid">
           {loadError && (
             <p className="muted">
-              تعذّر تحميل بعض البيانات. حدّثي الصفحة، وإذا استمرت المشكلة أرسلي صورة للشاشة.
+              تعذّر تحميل بعض البيانات. حدّث الصفحة، وإذا استمرت المشكلة أرسل صورة للشاشة.
             </p>
           )}
 
