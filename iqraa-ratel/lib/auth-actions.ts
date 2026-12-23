@@ -65,12 +65,26 @@ export async function requestPasswordResetAction(_: FormState, fd: FormData): Pr
   const email = String(fd.get("email") ?? "").trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { error: "اكتب بريدًا إلكترونيًا صحيحًا." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${SITE.url}/auth/callback?next=/reset-password`,
-  });
-  if (error) return { error: "تعذّر إرسال رابط الاستعادة الآن. حاول مرة أخرى بعد قليل." };
-  return { info: "إذا كان البريد مسجّلًا، فسيصلك رابط لاستعادة كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها." };
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: `${SITE.url}/auth/callback?next=/reset-password`,
+    });
+
+    if (error) {
+      // Supabase returns 429 when its configured email-send quota is reached.
+      // Keep the response useful without exposing provider internals.
+      const authError = error as { status?: number; code?: string; message?: string };
+      if (authError.status === 429 || authError.code === "over_email_send_rate_limit") {
+        return { error: "تم طلب إرسال روابط استعادة كثيرة خلال فترة قصيرة. انتظر قليلًا، ثم حاول مرة واحدة فقط، وافحص الوارد والرسائل غير المرغوب فيها." };
+      }
+      return { error: "تعذّر إرسال رابط الاستعادة حاليًا. تأكد من صحة البريد وحاول لاحقًا." };
+    }
+
+    return { info: "إذا كان البريد مسجّلًا، فسيصلك رابط لاستعادة كلمة المرور. افحص صندوق الوارد والرسائل غير المرغوب فيها." };
+  } catch {
+    return { error: "حدثت مشكلة مؤقتة أثناء الاتصال بخدمة البريد. حاول مرة أخرى بعد قليل." };
+  }
 }
 
 export async function updatePasswordAction(_: FormState, fd: FormData): Promise<FormState> {
