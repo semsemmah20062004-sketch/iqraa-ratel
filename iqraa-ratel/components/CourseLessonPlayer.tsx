@@ -31,7 +31,7 @@ function loadYouTubeApi(): Promise<any> {
       settled = true;
       if (timer) clearTimeout(timer);
       youtubeApiPromise = null;
-      reject(new Error("تعذّر تحميل مشغل يوتيوب. حدّثي الصفحة وحاول مرة أخرى."));
+      reject(new Error("تعذّر تحميل مشغل يوتيوب. حدّث الصفحة وحاول مرة أخرى."));
     };
     const previous = window.onYouTubeIframeAPIReady;
     window.onYouTubeIframeAPIReady = () => {

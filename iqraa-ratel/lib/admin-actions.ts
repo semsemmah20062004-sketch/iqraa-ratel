@@ -150,7 +150,7 @@ export async function saveVideoAction(fd: FormData) {
   }
 
   if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
-    throw new Error("تأكد إنك حطيتي رابط فيديو يوتيوب صحيح.");
+    throw new Error("تأكد من إدخال رابط فيديو يوتيوب صحيح.");
   }
 
   if (thumbnailUrl && !/^https:\/\//i.test(thumbnailUrl)) {
@@ -221,7 +221,7 @@ export async function saveLiveSessionAction(fd: FormData) {
       throw new Error("اختر مدة صحيحة للحصة.");
     }
     if (!Number.isInteger(timezoneOffset) || Math.abs(timezoneOffset) > 840) {
-      throw new Error("تعذّر قراءة توقيت الجهاز. حدّثي الصفحة وحاول مرة أخرى.");
+      throw new Error("تعذّر قراءة توقيت الجهاز. حدّث الصفحة وحاول مرة أخرى.");
     }
 
     // datetime-local contains the browser's wall-clock time without a timezone.
@@ -252,7 +252,7 @@ export async function saveLiveSessionAction(fd: FormData) {
         .in("category", ["recitation_group", "tajweed_live"]);
       if (packageError) throw packageError;
       if (!allowedPackages || allowedPackages.length !== packageIds.length) {
-        throw new Error("اختيار الباقات غير صحيح. حدّثي الصفحة وحاول مرة أخرى.");
+        throw new Error("اختيار الباقات غير صحيح. حدّث الصفحة وحاول مرة أخرى.");
       }
     } else {
       throw new Error("اختر نوع الحصة.");
@@ -327,7 +327,7 @@ export async function cancelLiveSessionAction(fd: FormData) {
     .select("id")
     .maybeSingle();
 
-  if (error) throw new Error("تعذّر إلغاء الحصة. حدّثي الصفحة وحاول مرة أخرى.");
+  if (error) throw new Error("تعذّر إلغاء الحصة. حدّث الصفحة وحاول مرة أخرى.");
   if (!data) throw new Error("الحصة ملغاة بالفعل أو لم تعد مجدولة.");
 
   revalidatePath("/admin/lessons/live");
