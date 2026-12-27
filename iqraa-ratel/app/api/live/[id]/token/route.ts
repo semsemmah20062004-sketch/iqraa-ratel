@@ -24,10 +24,15 @@ export async function GET(
 
   const [{ data: profile }, { data: session }] = await Promise.all([
     supabase.from("profiles").select("full_name, role").eq("id", user.id).single(),
-    supabase.from("live_sessions").select("id,starts_at,duration_minutes,published").eq("id", id).maybeSingle(),
+    supabase.from("live_sessions").select("id,starts_at,duration_minutes,published,status").eq("id", id).maybeSingle(),
   ]);
   if (!session) {
     return NextResponse.json({ error: "هذه الحصة غير متاحة لحسابك." }, { status: 404 });
+  }
+  // The room page hides cancelled sessions, but Route Handlers can be called
+  // directly. Never issue a JaaS token unless the session is still scheduled.
+  if (session.status !== "scheduled") {
+    return NextResponse.json({ error: "هذه الحصة غير مجدولة حاليًا ولا يمكن دخول غرفتها." }, { status: 403 });
   }
 
   // The live_sessions SELECT policy calls private.can_join_live(id), so a student
