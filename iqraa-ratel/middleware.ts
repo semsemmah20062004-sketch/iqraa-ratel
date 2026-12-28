@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PROTECTED = ["/dashboard", "/admin", "/subscriptions", "/payment", "/live", "/videos", "/account"];
+const PROTECTED = ["/dashboard", "/admin", "/subscriptions", "/payment", "/live", "/videos", "/account", "/my-courses"];
 
 export async function middleware(request: NextRequest) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -30,7 +30,9 @@ export async function middleware(request: NextRequest) {
   const { data: { user } } = await supabase.auth.getUser();
 
   if (needsAuth && !user) {
-    const redirect = NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(path)}`, request.url));
+    // نحتفظ بمعاملات الرابط (مثل ?package= في صفحة الدفع) حتى لا يضيع الاختيار بعد تسجيل الدخول.
+    const target = `${path}${request.nextUrl.search}`;
+    const redirect = NextResponse.redirect(new URL(`/login?next=${encodeURIComponent(target)}`, request.url));
     response.cookies.getAll().forEach((c) => redirect.cookies.set(c));
     return redirect;
   }

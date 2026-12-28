@@ -1,8 +1,9 @@
 import Link from "next/link";
 import Logo from "./Logo";
-import { NAV, SITE } from "@/lib/site";
+import { NAV, SITE, whatsappNumber } from "@/lib/site";
 
 export default function Footer() {
+  const whatsapp = whatsappNumber(SITE.whatsapp);
   return (
     <footer className="site-footer">
       <div className="container footer-grid">
@@ -26,9 +27,9 @@ export default function Footer() {
             <li><Link href="/signup">إنشاء حساب</Link></li>
             <li><Link href="/login">تسجيل الدخول</Link></li>
             <li><Link href="/contact">التواصل والدعم</Link></li>
-            {SITE.whatsapp && (
+            {whatsapp && (
               <li>
-                <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer">واتساب</a>
+                <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">واتساب</a>
               </li>
             )}
           </ul>

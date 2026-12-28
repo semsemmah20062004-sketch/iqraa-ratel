@@ -2,22 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { requireAdmin } from "@/lib/admin";
-
-function parseYoutubeId(value: string) {
-  try {
-    const url = new URL(value);
-    const host = url.hostname.replace(/^www\./, "");
-    let id = "";
-    if (host === "youtu.be") {
-      id = url.pathname.split("/").filter(Boolean)[0] ?? "";
-    } else if (["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)) {
-      id = url.searchParams.get("v") ?? url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ?? "";
-    }
-    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
-  } catch {
-    return "";
-  }
-}
+import { parseYoutubeId } from "@/lib/youtube";
 
 async function validatePackages(supabase: any, packageIds: string[]) {
   if (!packageIds.length) throw new Error("اختر باقة واحدة على الأقل.");

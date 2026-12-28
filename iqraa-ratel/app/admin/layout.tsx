@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/admin";
+import "./admin-tailwind.css";
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   await requireAdmin();
@@ -21,7 +22,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {tabs.map((t) => <Link key={t.href} href={t.href}>{t.label}</Link>)}
         </div>
       </nav>
-      {children}
+      <div className="admin-ui">{children}</div>
     </>
   );
 }

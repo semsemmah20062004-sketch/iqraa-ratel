@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/site";
 
@@ -52,7 +53,10 @@ export async function loginAction(_: FormState, fd: FormData): Promise<FormState
   if (error || !data.user) return { error: "البريد أو كلمة المرور غير صحيحة." };
 
   const { data: profile } = await supabase.from("profiles").select("role").eq("id", data.user.id).single();
-  redirect(profile?.role === "admin" ? "/admin" : next);
+  const isAdmin = profile?.role === "admin";
+  // لو كان الرابط المطلوب لوحة الإدارة والزائرة طالبة، نوجّهها للوحتها بدل صفحة 404.
+  const destination = isAdmin ? "/admin" : next.startsWith("/admin") ? "/dashboard" : next;
+  redirect(destination);
 }
 
 export async function logoutAction() {
@@ -85,6 +89,28 @@ export async function requestPasswordResetAction(_: FormState, fd: FormData): Pr
   } catch {
     return { error: "حدثت مشكلة مؤقتة أثناء الاتصال بخدمة البريد. حاول مرة أخرى بعد قليل." };
   }
+}
+
+const ALLOWED_OTP_TYPES = ["recovery", "email", "signup", "invite", "magiclink", "email_change"] as const;
+
+/**
+ * تأكيد رابط البريد بضغطة صريحة (token_hash) بدل فتح الرابط تلقائياً.
+ * يُستخدم من صفحة /auth/confirm.
+ */
+export async function confirmEmailLinkAction(fd: FormData): Promise<void> {
+  const tokenHash = String(fd.get("token_hash") ?? "").trim();
+  const rawType = String(fd.get("type") ?? "recovery") as EmailOtpType;
+  const next = safeNext(fd.get("next"));
+
+  if (!tokenHash || !(ALLOWED_OTP_TYPES as readonly string[]).includes(rawType)) {
+    redirect("/forgot-password?error=link");
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.auth.verifyOtp({ type: rawType, token_hash: tokenHash });
+  if (error) redirect("/forgot-password?error=link");
+
+  redirect(rawType === "recovery" ? "/reset-password" : next);
 }
 
 export async function updatePasswordAction(_: FormState, fd: FormData): Promise<FormState> {

@@ -74,6 +74,11 @@ export async function GET(
   }
 
   const nowSeconds = Math.floor(Date.now() / 1000);
+  // مدة التصريح يجب أن تغطي الحصة كاملة: كان 5 دقائق فقط، وهو أقل من مدة أي حصة
+  // (30 دقيقة على الأقل)، ما قد يقطع الاتصال في منتصف الحصة. نمنح الحصة + ساعة
+  // هامشاً، بحد أقصى 6 ساعات، وبحد أدنى 10 دقائق.
+  const lessonMinutes = Math.max(1, Number(session.duration_minutes) || 30);
+  const tokenLifetimeSeconds = Math.min(6 * 60, Math.max(10, lessonMinutes + 60)) * 60;
   const kid = apiKeyId.startsWith(`${appId}/`) ? apiKeyId : `${appId}/${apiKeyId}`;
   const header = { alg: "RS256", typ: "JWT", kid };
   const payload = {
@@ -82,7 +87,7 @@ export async function GET(
     sub: appId,
     room: roomName,
     nbf: nowSeconds - 10,
-    exp: nowSeconds + 5 * 60,
+    exp: nowSeconds + tokenLifetimeSeconds,
     context: {
       user: {
         id: user.id,

@@ -1,0 +1,14 @@
+/* أصناف Tailwind للوحة الإدارة فقط. تُستورد من app/admin/layout.tsx
+   حتى لا يتغيّر شكل أي صفحة عامة أو صفحة طالبة. */
+@tailwind utilities;
+
+/* بديل مصغّر لـ preflight مقتصر على شجرة لوحة الإدارة:
+   بدونه لا تظهر الحدود (border و border-t ...) لأن المتصفح يعطي border-style: none. */
+.admin-ui *,
+.admin-ui ::before,
+.admin-ui ::after {
+  box-sizing: border-box;
+  border-width: 0;
+  border-style: solid;
+  border-color: #e5e7eb;
+}

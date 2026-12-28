@@ -21,7 +21,8 @@ export default async function Admin() {
     supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
     supabase.from("payments").select("id", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("courses").select("id", { count: "exact", head: true }).eq("published", true).eq("price_approved", true),
-    supabase.from("live_sessions").select("id", { count: "exact", head: true }).gte("starts_at", new Date().toISOString()),
+    supabase.from("live_sessions").select("id", { count: "exact", head: true })
+      .eq("status", "scheduled").gte("starts_at", new Date().toISOString()),
     supabase.from("contact_messages").select("id", { count: "exact", head: true }),
   ]);
 

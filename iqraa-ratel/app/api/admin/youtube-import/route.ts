@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { requireAdmin } from "@/lib/admin";
+import { createClient } from "@/lib/supabase/server";
+import { durationToSeconds } from "@/lib/youtube";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -7,13 +8,23 @@ export const dynamic = "force-dynamic";
 const CHANNEL_ID = "UCF_m3iEic6-6YQszmu01T6g";
 const API = "https://www.googleapis.com/youtube/v3";
 
-function durationToSeconds(value: string | undefined): number | null {
-  if (!value) return null;
-  const match = value.match(/^PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?$/);
-  if (!match) return null;
-  return Number(match[1] || 0) * 3600
-    + Number(match[2] || 0) * 60
-    + Number(match[3] || 0);
+/**
+ * تحقّق صريح من صلاحية المعلمة.
+ * requireAdmin() الخاصة بالصفحات تستخدم notFound() وهي غير مناسبة لمعالج API:
+ * كانت الاستجابة تعود 500 برسالة داخلية بدل 401/403.
+ */
+async function requireAdminApi() {
+  const supabase = await createClient();
+  const { data: { user }, error } = await supabase.auth.getUser();
+  if (error || !user) {
+    return { error: NextResponse.json({ error: "سجّل الدخول أولاً." }, { status: 401 }) };
+  }
+  const { data: profile } = await supabase
+    .from("profiles").select("role").eq("id", user.id).maybeSingle();
+  if (profile?.role !== "admin") {
+    return { error: NextResponse.json({ error: "هذه العملية متاحة للمعلمة فقط." }, { status: 403 }) };
+  }
+  return { supabase };
 }
 
 async function youtube(path: string, params: Record<string, string>) {
@@ -29,8 +40,11 @@ async function youtube(path: string, params: Record<string, string>) {
 
 // Each request handles one YouTube page (up to 50 videos) to avoid serverless timeouts.
 export async function POST(request: Request) {
+  const auth = await requireAdminApi();
+  if ("error" in auth) return auth.error;
+  const { supabase } = auth;
+
   try {
-    const { supabase } = await requireAdmin();
     let pageToken = "";
     try {
       const body = await request.json();
@@ -113,7 +127,7 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     const message = error instanceof Error ? error.message : "حدث خطأ أثناء الاستيراد.";
-    const status = /admin|unauthorized|auth|تسجيل|صلاحية/i.test(message) ? 403 : 500;
-    return NextResponse.json({ error: message }, { status });
+    console.error("youtube-import failed:", message);
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { parseYoutubeId } from "@/lib/youtube";
 
 const CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live", "course"];
 
@@ -128,28 +129,9 @@ export async function saveVideoAction(fd: FormData) {
     throw new Error("أكمل بيانات الدرس واختر الباقة.");
   }
 
-  let videoId = "";
+  const videoId = parseYoutubeId(youtubeUrl);
 
-  try {
-    const url = new URL(youtubeUrl);
-    const host = url.hostname.replace(/^www\./, "");
-
-    if (host === "youtu.be") {
-      videoId = url.pathname.split("/").filter(Boolean)[0] ?? "";
-    } else if (
-      ["youtube.com", "m.youtube.com", "youtube-nocookie.com"].includes(host)
-    ) {
-      videoId = url.searchParams.get("v") ?? "";
-
-      if (!videoId) {
-        videoId = url.pathname.match(/^\/(?:embed|shorts)\/([^/]+)/)?.[1] ?? "";
-      }
-    }
-  } catch {
-    throw new Error("رابط يوتيوب غير صحيح.");
-  }
-
-  if (!/^[a-zA-Z0-9_-]{11}$/.test(videoId)) {
+  if (!videoId) {
     throw new Error("تأكد من إدخال رابط فيديو يوتيوب صحيح.");
   }
 

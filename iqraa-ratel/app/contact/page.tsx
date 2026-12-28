@@ -3,6 +3,7 @@ import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import ContactForm from "@/components/ContactForm";
 import { createClient } from "@/lib/supabase/server";
+import { whatsappNumber } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "التواصل والدعم",
@@ -16,7 +17,7 @@ export default async function ContactPage() {
   try {
     const supabase = await createClient();
     const { data, error } = await supabase.from("settings").select("value").eq("key", "whatsapp").maybeSingle();
-    if (!error) whatsapp = String(data?.value ?? "").replace(/\D/g, "");
+    if (!error) whatsapp = whatsappNumber(data?.value);
   } catch {
     // Keep the contact page available even if the optional WhatsApp setting cannot be loaded.
   }
@@ -35,7 +36,7 @@ export default async function ContactPage() {
             <h2>تواصل مباشر</h2>
             <p>لو محتاجة مساعدة سريعة بخصوص الدفع أو موعد حصة، تقدري تتواصلي معنا عبر واتساب.</p>
             {whatsapp ? (
-              <a className="btn btn-green" href={`https://wa.me/2${whatsapp}`} target="_blank" rel="noopener noreferrer">مراسلتنا على واتساب</a>
+              <a className="btn btn-green" href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer">مراسلتنا على واتساب</a>
             ) : (
               <p className="muted">يمكنك إرسال رسالة من النموذج وسنرد عليكِ.</p>
             )}

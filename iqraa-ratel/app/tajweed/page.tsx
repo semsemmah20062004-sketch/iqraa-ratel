@@ -15,7 +15,9 @@ export default async function Tajweed() {
   const supabase = await createClient();
   const [{ data: { user } }, { data: courses }, { data: livePackages }] = await Promise.all([
     supabase.auth.getUser(),
-    supabase.from("courses").select("id,title,description,cover_url,package_id").not("package_id", "is", null).order("sort_order").order("created_at", { ascending: false }),
+    supabase.from("courses").select("id,title,description,cover_url,package_id")
+      .eq("published", true).not("package_id", "is", null)
+      .order("sort_order").order("created_at", { ascending: false }),
     supabase.from("packages").select("id,name,price_egp").eq("category", "tajweed_live").eq("active", true).order("sort_order"),
   ]);
 
