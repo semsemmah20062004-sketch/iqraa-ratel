@@ -4,6 +4,7 @@ import { notFound, redirect } from "next/navigation";
 import PageHero from "@/components/PageHero";
 import PaymentForm from "@/components/PaymentForm";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/validation";
 
 export const metadata: Metadata = { title: "الدفع ورفع إثبات التحويل", robots: { index: false, follow: false } };
 
@@ -12,7 +13,7 @@ export default async function Payment({ searchParams }: { searchParams: Promise<
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=${encodeURIComponent(`/payment?package=${pid ?? ""}`)}`);
-  if (!pid || !/^[0-9a-f-]{36}$/i.test(pid)) notFound();
+  if (!pid || !isUuid(pid)) notFound();
 
   const { data: pkg } = await supabase.from("packages").select("id, name, price_egp").eq("id", pid).eq("active", true).single();
   if (!pkg) notFound();

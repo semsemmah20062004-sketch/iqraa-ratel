@@ -29,7 +29,7 @@ export default async function ContactPage() {
         <div className="container grid grid-2">
           <div className="framed">
             <h2>أرسلي لنا رسالة</h2>
-            <p>اكتبي بيانات التواصل وسنراجع رسالتك ونتواصل معك في أقرب وقت.</p>
+            <p>يمكن إرسال بيانات التواصل من هنا، وسنراجع رسالتك ونتواصل معك في أقرب وقت.</p>
             <ContactForm />
           </div>
           <aside className="framed">

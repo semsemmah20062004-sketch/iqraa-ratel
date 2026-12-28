@@ -66,7 +66,7 @@ export default async function Tajweed() {
                     <div>
                       <p className="muted">اشتراكك في هذه القائمة مفعّل.</p>
                       {courseVideos.length ? (
-                        <div className="space-y-5" style={{ marginTop: "1rem" }}>
+                        <div className="stack" style={{ marginTop: "1rem" }}>
                           {courseVideos.map((video) => (
                             <div key={video.id}>
                               <h4>{video.title}</h4>
@@ -95,7 +95,7 @@ export default async function Tajweed() {
             <h2>التجويد المباشر</h2>
             <p>حصص مباشرة مع المعلمة في مواعيد محددة.</p>
             {(livePackages ?? []).map((pkg) => (
-              <div key={pkg.id} className="flex flex-wrap items-center justify-between gap-3" style={{ marginTop: "1rem" }}>
+              <div key={pkg.id} className="row-between" style={{ marginTop: "1rem" }}>
                 <strong>{pkg.name} — {Number(pkg.price_egp)} جنيه</strong>
                 <Link href={`/payment?package=${pkg.id}`} className="btn btn-outline btn-sm">اشترك</Link>
               </div>

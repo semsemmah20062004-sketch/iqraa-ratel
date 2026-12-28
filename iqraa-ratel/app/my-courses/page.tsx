@@ -24,7 +24,7 @@ export default async function MyCoursesPage() {
   return <>
     <PageHero title="كورساتي" lead="مكتبتك التعليمية — الكورسات التي تم اعتماد اشتراكها وتفعيلها فقط." />
     <section className="section"><div className="container">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2>مكتبتي التعليمية</h2><Link href="/dashboard" className="btn btn-outline btn-sm">العودة لحسابي</Link></div>
+      <div className="row-between"><h2>مكتبتي التعليمية</h2><Link href="/dashboard" className="btn btn-outline btn-sm">العودة لحسابي</Link></div>
       {error && <p className="form-error">تعذّر تحميل مكتبتك الآن. حاولي مرة أخرى.</p>}
       {!error && owned.length === 0 && <div className="framed"><h3>مكتبتك لسه فاضية</h3><p className="muted">بعد الاشتراك في كورس واعتماد الدفع من المعلمة، سيظهر هنا تلقائيًا.</p><Link href="/courses" className="btn btn-green btn-sm">تصفّحي الكورسات</Link></div>}
       <div className="grid grid-2">{owned.map((course) => {

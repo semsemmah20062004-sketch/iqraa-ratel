@@ -4,15 +4,14 @@ import { redirect } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import { SITE } from "@/lib/site";
+import { safeNextPath } from "@/lib/redirects";
 
 export type FormState = { error?: string; info?: string };
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function safeNext(v: FormDataEntryValue | null): string {
-  const s = typeof v === "string" ? v : "";
-  return s.startsWith("/") && !s.startsWith("//") ? s : "/dashboard";
-}
+// كل التحقق من معامل next يتم في lib/redirects.ts حتى لا تتباعد النسخ.
+const safeNext = (v: FormDataEntryValue | null) => safeNextPath(v, "/dashboard");
 
 export async function signUpAction(_: FormState, fd: FormData): Promise<FormState> {
   const fullName = String(fd.get("full_name") ?? "").trim();

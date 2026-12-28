@@ -125,11 +125,11 @@ export default function JitsiRoom({
   }, [sessionId, displayName]);
 
   return (
-    <div className="grid gap-3">
-      {loading && <p className="rounded-xl bg-green-50 p-3 text-green-900">جارٍ تجهيز غرفة الحصة الآمنة…</p>}
-      {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-red-700">{error}</p>}
-      <div ref={containerRef} className="overflow-hidden rounded-2xl border bg-black" style={{ minHeight: "min(72vh, 760px)" }} />
-      <p className="text-sm text-gray-500">اسمك الظاهر في الحصة: {displayName}. اسمحي للمتصفح باستخدام الكاميرا والميكروفون عند الطلب.</p>
+    <div className="live-room">
+      {loading && <p className="live-room-status live-room-status-info">جارٍ تجهيز غرفة الحصة الآمنة…</p>}
+      {error && <p role="alert" className="live-room-status live-room-status-error">{error}</p>}
+      <div ref={containerRef} className="live-room-frame" />
+      <p className="live-room-hint">اسمك الظاهر في الحصة: {displayName}. يلزم السماح للمتصفح باستخدام الكاميرا والميكروفون عند الطلب.</p>
     </div>
   );
 }
