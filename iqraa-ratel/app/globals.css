@@ -329,3 +329,40 @@ img, svg { max-width: 100%; }
 /* ---------- مساعدات تخطيط ---------- */
 .row-between { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem; }
 .stack { display: grid; gap: 1.25rem; }
+
+/* ---------- لوحة الإدارة: رابط استعادة كلمة المرور ---------- */
+.reset-link-box {
+  margin-top: 1rem;
+  padding-top: .9rem;
+  border-top: 1px dashed rgba(184, 149, 90, .55);
+  display: grid;
+  gap: .6rem;
+  justify-items: start;
+}
+.reset-link-box form { margin: 0; }
+/* الزر ثانوي داخل بطاقة الطالب: خلفية فاتحة بدل خلفية المتصفح الرمادية. */
+.reset-link-box .btn-outline { background: #fffdf6; }
+.reset-link-box .btn-outline:hover { background: var(--green-800); color: var(--ivory); }
+.reset-link-hint { margin: 0; font-size: .95rem; max-width: 60ch; }
+.reset-link-result {
+  width: 100%;
+  background: #fffdf6;
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+  padding: .9rem 1rem;
+  display: grid;
+  gap: .5rem;
+}
+.reset-link-label { font-weight: 600; font-size: .95rem; color: var(--green-800); }
+.reset-link-input {
+  width: 100%;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: .85rem;
+  padding: .55rem .7rem;
+  border: 1px solid #d8cdb2;
+  border-radius: 6px;
+  background: #fff;
+  color: var(--ink);
+}
+.reset-link-actions { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.reset-link-note { margin: 0; font-size: .9rem; max-width: 65ch; }

@@ -1,6 +1,7 @@
 
 import type { Metadata } from "next";
 import PageHero from "@/components/PageHero";
+import AdminResetLinkButton from "@/components/AdminResetLinkButton";
 import { requireAdmin } from "@/lib/admin";
 import { saveSubscriptionAction } from "@/lib/admin-actions";
 
@@ -146,6 +147,8 @@ export default async function AdminStudents() {
                     <button className="btn btn-green btn-sm">حفظ</button>
                   </form>
                 ))}
+
+                <AdminResetLinkButton studentId={student.id} />
               </article>
             );
           })}
