@@ -1,12 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { safeNextPath } from "@/lib/redirects";
 
 const OTP_TYPES: EmailOtpType[] = ["recovery", "email", "signup", "invite", "magiclink", "email_change"];
 
-function safeNext(value: string | null) {
-  return value && value.startsWith("/") && !value.startsWith("//") ? value : "/dashboard";
-}
+const safeNext = (value: string | null) => safeNextPath(value, "/dashboard");
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;

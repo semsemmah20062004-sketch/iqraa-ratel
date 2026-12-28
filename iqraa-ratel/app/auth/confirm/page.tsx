@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import { confirmEmailLinkAction } from "@/lib/auth-actions";
+import { safeNextPath } from "@/lib/redirects";
 
 export const metadata: Metadata = { title: "تأكيد رابط البريد", robots: { index: false, follow: false } };
 
@@ -19,7 +20,7 @@ export default async function ConfirmEmailLinkPage({
   const { token_hash, type, next } = await searchParams;
   const tokenHash = typeof token_hash === "string" ? token_hash.trim() : "";
   const otpType = typeof type === "string" && type ? type : "recovery";
-  const nextPath = typeof next === "string" && next.startsWith("/") && !next.startsWith("//") ? next : "/reset-password";
+  const nextPath = safeNextPath(next, "/reset-password");
 
   return <>
     <PageHero title="تأكيد الرابط" lead="خطوة واحدة لإكمال العملية بأمان." />

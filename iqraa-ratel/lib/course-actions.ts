@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/validation";
 
 const PLAYLIST_RE = /^PL[a-zA-Z0-9_-]{10,}$/;
 
@@ -49,7 +50,7 @@ export async function saveCoursePriceAction(fd: FormData) {
   const courseId = String(fd.get("course_id") ?? "").trim();
   const rawPrice = String(fd.get("price_egp") ?? "").trim();
   const price = Number(rawPrice);
-  if (!/^[0-9a-f-]{36}$/i.test(courseId)) throw new Error("معرّف الكورس غير صحيح.");
+  if (!isUuid(courseId)) throw new Error("معرّف الكورس غير صحيح.");
   if (!Number.isInteger(price) || price < 150 || price > 10000) {
     throw new Error("سعر الكورس يجب أن يكون رقمًا صحيحًا من 150 إلى 10000 جنيه.");
   }
@@ -66,7 +67,7 @@ export async function syncCoursePlaylistAction(fd: FormData) {
   const { supabase } = await requireAdmin();
   const courseId = String(fd.get("course_id") ?? "").trim();
   const playlistId = String(fd.get("playlist_id") ?? "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(courseId) || !PLAYLIST_RE.test(playlistId)) {
+  if (!isUuid(courseId) || !PLAYLIST_RE.test(playlistId)) {
     throw new Error("معرّف الكورس أو قائمة التشغيل غير صحيح.");
   }
 
@@ -250,7 +251,7 @@ export async function createCoursesFromPlaylistsAction() {
 export async function completeCourseLessonAction(courseId: string, lessonId: string) {
   const supabase = await createClient();
   const { data: { user }, error: userError } = await supabase.auth.getUser();
-  if (userError || !user) throw new Error("سجّلي الدخول أولًا.");
+  if (userError || !user) throw new Error("يلزم تسجيل الدخول أولًا.");
 
   const { error } = await supabase.rpc("complete_course_lesson", {
     p_course: courseId,

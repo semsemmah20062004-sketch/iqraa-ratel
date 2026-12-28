@@ -22,7 +22,7 @@ export default async function Subscriptions() {
   return <>
     <PageHero title="اشتراكاتي" lead="تفاصيل الباقات التي اشتركتِ فيها وحالة الدفع والحصص المتبقية." />
     <section className="section"><div className="container grid">
-      <div className="flex flex-wrap items-center justify-between gap-3"><h2>اشتراكاتي</h2><Link href="/dashboard" className="btn btn-outline btn-sm">العودة لحسابي</Link></div>
+      <div className="row-between"><h2>اشتراكاتي</h2><Link href="/dashboard" className="btn btn-outline btn-sm">العودة لحسابي</Link></div>
       {subsError && <p className="form-error">تعذّر تحميل الاشتراكات. حاولي تحديث الصفحة.</p>}
       {!subsError && (subs ?? []).length === 0 && <p className="muted">لا توجد اشتراكات حتى الآن. <Link href="/packages">تصفّحي الباقات</Link>.</p>}
       <div className="grid grid-2">{(subs ?? []).map((s) => {
@@ -44,7 +44,7 @@ export default async function Subscriptions() {
       <div className="grid">{(pays ?? []).map((p) => {
         const pkg = p.packages as unknown as { name: string; category: string } | null;
         return <article key={p.id} className="framed">
-          <div className="flex flex-wrap items-center justify-between gap-2"><strong>{pkg?.name ?? "طلب اشتراك"}</strong><strong>{STATUS[p.status] ?? p.status}</strong></div>
+          <div className="row-between"><strong>{pkg?.name ?? "طلب اشتراك"}</strong><strong>{STATUS[p.status] ?? p.status}</strong></div>
           <p className="muted">{CATEGORY[pkg?.category ?? ""] ?? "اشتراك"} · {new Date(p.created_at).toLocaleString("ar-EG")}</p>
           <p>{Number(p.amount_egp)} جنيه</p>
           {p.admin_note && <p className="muted">ملاحظة المعلمة: {p.admin_note}</p>}

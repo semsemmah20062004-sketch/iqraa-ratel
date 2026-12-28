@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
 import { parseYoutubeId } from "@/lib/youtube";
+import { isUuid } from "@/lib/validation";
 
 const CATS = ["recitation_individual", "recitation_group", "tajweed_recorded", "tajweed_live", "course"];
 
@@ -49,7 +50,7 @@ export async function reviewPaymentAction(fd: FormData) {
   const id = String(fd.get("id") ?? "");
   const decision = String(fd.get("decision") ?? "");
 
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!isUuid(id)) {
     throw new Error("رقم طلب الدفع غير صالح.");
   }
 
@@ -215,7 +216,7 @@ export async function saveLiveSessionAction(fd: FormData) {
     }
 
     if (accessType === "individual") {
-      if (!/^[0-9a-f-]{36}$/i.test(studentId)) {
+      if (!isUuid(studentId)) {
         throw new Error("اختر الطالب صاحب الحصة الفردية.");
       }
       const { data: activeSubs, error: subsError } = await supabase
@@ -297,7 +298,7 @@ export async function cancelLiveSessionAction(fd: FormData) {
   const { supabase } = await requireAdmin();
   const id = String(fd.get("id") ?? "");
   const reason = String(fd.get("reason") ?? "").trim().slice(0, 500) || null;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!isUuid(id)) {
     throw new Error("رقم الحصة غير صالح.");
   }
 
@@ -322,7 +323,7 @@ export async function cancelLiveSessionAction(fd: FormData) {
 export async function restoreLiveSessionAction(fd: FormData) {
   const { supabase } = await requireAdmin();
   const id = String(fd.get("id") ?? "");
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!isUuid(id)) {
     throw new Error("رقم الحصة غير صالح.");
   }
 

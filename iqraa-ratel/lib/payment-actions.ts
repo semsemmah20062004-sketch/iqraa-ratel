@@ -3,6 +3,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/validation";
 
 export async function createPaymentAction(
   packageId: string,
@@ -16,12 +17,12 @@ export async function createPaymentAction(
 
   if (!user) return { error: "سجّل الدخول أولاً." };
 
-  if (!/^[0-9a-f-]{36}$/i.test(packageId)) {
+  if (!isUuid(packageId)) {
     return { error: "باقة غير صالحة." };
   }
 
   const expectedPath = new RegExp(
-    `^${user.id}/[0-9a-f-]{36}\\.jpg$`,
+    `^${user.id}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\\.jpg$`,
     "i"
   );
 

@@ -123,13 +123,13 @@ export default function CourseLessonPlayer({
   }, [courseId, lessonId, videoId, router]);
 
   return (
-    <div className="mt-4">
-      <div className="aspect-video w-full overflow-hidden rounded-xl bg-black">
-        <div ref={mountRef} className="h-full w-full" title={title} />
+    <div className="lesson-player">
+      <div className="lesson-player-frame">
+        <div ref={mountRef} title={title} />
       </div>
-      {completed ? <p className="mt-2 text-sm text-green-700">✓ تم إكمال هذا الدرس</p> : null}
-      {saving || message ? <p aria-live="polite" className="mt-2 text-sm text-green-700">{message || "جارٍ حفظ التقدم..."}</p> : null}
-      <p className="mt-1 text-xs text-gray-500">يُسجَّل الإكمال عند وصول مشغل يوتيوب إلى نهاية الفيديو؛ وقد لا يمنع ذلك التخطي اليدوي إلى النهاية.</p>
+      {completed ? <p className="lesson-player-status">✓ تم إكمال هذا الدرس</p> : null}
+      {saving || message ? <p aria-live="polite" className="lesson-player-status">{message || "جارٍ حفظ التقدم..."}</p> : null}
+      <p className="lesson-player-note">يُسجَّل الإكمال عند وصول مشغل يوتيوب إلى نهاية الفيديو؛ وقد لا يمنع ذلك التخطي اليدوي إلى النهاية.</p>
     </div>
   );
 }

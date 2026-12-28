@@ -4,13 +4,14 @@ import { notFound, redirect } from "next/navigation";
 import PageHero from "@/components/PageHero";
 import JitsiRoom from "@/components/JitsiRoom";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/validation";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "غرفة الحصة المباشرة", robots: { index: false } };
 
 export default async function LiveSessionRoom({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!isUuid(id)) notFound();
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();

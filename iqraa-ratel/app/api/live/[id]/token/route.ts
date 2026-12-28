@@ -1,6 +1,7 @@
 import { createSign } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { isUuid } from "@/lib/validation";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -14,13 +15,13 @@ export async function GET(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const { id } = await params;
-  if (!/^[0-9a-f-]{36}$/i.test(id)) {
+  if (!isUuid(id)) {
     return NextResponse.json({ error: "معرّف الحصة غير صحيح." }, { status: 400 });
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: "سجّلي الدخول أولاً." }, { status: 401 });
+  if (!user) return NextResponse.json({ error: "يلزم تسجيل الدخول أولًا." }, { status: 401 });
 
   const [{ data: profile }, { data: session }] = await Promise.all([
     supabase.from("profiles").select("full_name, role").eq("id", user.id).single(),
@@ -117,6 +118,6 @@ export async function GET(
     );
   } catch (error) {
     console.error("JaaS JWT signing failed:", error instanceof Error ? error.message : "Unknown signing error");
-    return NextResponse.json({ error: "تعذّر إنشاء تصريح دخول آمن للحصة. تحققي من إعداد مفتاح JaaS في Vercel." }, { status: 500 });
+    return NextResponse.json({ error: "تعذّر إنشاء تصريح دخول آمن للحصة. إعداد مفتاح JaaS في Vercel يحتاج مراجعة." }, { status: 500 });
   }
 }
