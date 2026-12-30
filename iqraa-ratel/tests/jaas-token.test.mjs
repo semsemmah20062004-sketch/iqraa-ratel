@@ -1,7 +1,12 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createSign, createVerify, generateKeyPairSync } from "node:crypto";
-import { buildJaasClaims, parseJaasRoom } from "../lib/jaas-token.ts";
+import {
+  buildJaasClaims,
+  normalizeJaasAppId,
+  normalizeJaasKeyId,
+  parseJaasRoom,
+} from "../lib/jaas-token.ts";
 
 const APP_ID = "vpaas-magic-cookie-557f91f9745744218d9a842558394306";
 const ROOM = "iqraa-ratel-9f3c2b7d4e5a41c0b8d6f1e2a3b4c5d6";
@@ -127,4 +132,69 @@ test("التصريح الموقّع: يُتحقق بمفتاح عام وتروي
   assert.equal(decoded.room, ROOM);
   assert.equal(decoded.sub, APP_ID);
   assert.equal(decode(rawHeader).kid, `${APP_ID}/0d885c`);
+});
+
+test("normalizeJaasAppId: يزيل الاقتباس والمسافات والشرطة الأخيرة", () => {
+  assert.equal(normalizeJaasAppId(`  ${APP_ID}/  `), APP_ID);
+  assert.equal(normalizeJaasAppId(`"${APP_ID}"`), APP_ID);
+  assert.equal(normalizeJaasAppId(`'${APP_ID}'`), APP_ID);
+  assert.equal(normalizeJaasAppId(undefined), "");
+  assert.equal(normalizeJaasAppId(null), "");
+});
+
+test("normalizeJaasKeyId: يقبل كل أشكال القيمة المخزَّنة", () => {
+  const cases = [
+    "0d885c",
+    ` 0d885c `,
+    `"0d885c"`,
+    `${APP_ID}/0d885c`,
+    `${APP_ID}/${APP_ID}/0d885c`,
+    `"${APP_ID}/0d885c"`,
+    `vpaas-magic-cookie-00000000000000000000000000000000/0d885c`,
+  ];
+  for (const stored of cases) {
+    assert.equal(normalizeJaasKeyId(APP_ID, stored), "0d885c", `stored: ${stored}`);
+  }
+  assert.equal(normalizeJaasKeyId(APP_ID, undefined), "");
+});
+
+test("buildJaasClaims: kid يبقى <AppID>/<keyId> أيًّا كان شكل القيمة المخزَّنة", () => {
+  const stored = [
+    "0d885c",
+    `"0d885c"`,
+    `${APP_ID}/0d885c`,
+    `${APP_ID}/${APP_ID}/0d885c`,
+    ` ${APP_ID}/0d885c `,
+  ];
+  for (const apiKeyId of stored) {
+    const { header } = buildJaasClaims({
+      appId: APP_ID,
+      apiKeyId,
+      roomClaim: ROOM,
+      user: { id: "u", name: "ن", email: "", moderator: false },
+      nowSeconds: 1_800_000_000,
+      lifetimeSeconds: 600,
+    });
+    assert.equal(header.kid, `${APP_ID}/0d885c`, `stored: ${apiKeyId}`);
+    assert.equal(header.kid.split("/").length, 2, `stored: ${apiKeyId}`);
+  }
+});
+
+test("buildJaasClaims: معرّف تطبيق فيه شرطة أخيرة لا يفسد sub أو kid", () => {
+  const { header, payload } = buildJaasClaims({
+    appId: ` ${APP_ID}/ `,
+    apiKeyId: `${APP_ID}/0d885c`,
+    roomClaim: ROOM,
+    user: { id: "u", name: "ن", email: "", moderator: false },
+    nowSeconds: 1_800_000_000,
+    lifetimeSeconds: 600,
+  });
+  assert.equal(payload.sub, APP_ID);
+  assert.equal(header.kid, `${APP_ID}/0d885c`);
+});
+
+test("parseJaasRoom: يعمل ومعرّف التطبيق مخزَّن بشرطة أخيرة", () => {
+  const { roomName, roomClaim } = parseJaasRoom(MEETING_URL, `${APP_ID}/`);
+  assert.equal(roomName, `${APP_ID}/${ROOM}`);
+  assert.equal(roomClaim, ROOM);
 });

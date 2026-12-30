@@ -2,7 +2,7 @@ import { createSign } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadJaasPrivateKey } from "@/lib/jaas-key";
-import { buildJaasClaims, parseJaasRoom } from "@/lib/jaas-token";
+import { buildJaasClaims, normalizeJaasAppId, normalizeJaasKeyId, parseJaasRoom } from "@/lib/jaas-token";
 import { isUuid } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -50,8 +50,8 @@ export async function GET(
     return NextResponse.json({ error: "الدخول متاح قبل موعد الحصة بعشر دقائق وحتى نصف ساعة بعد انتهائها." }, { status: 403 });
   }
 
-  const appId = process.env.JAAS_APP_ID?.trim();
-  const apiKeyId = process.env.JAAS_API_KEY_ID?.trim();
+  const appId = normalizeJaasAppId(process.env.JAAS_APP_ID);
+  const apiKeyId = normalizeJaasKeyId(appId, process.env.JAAS_API_KEY_ID);
   const privateKey = loadJaasPrivateKey(process.env.JAAS_PRIVATE_KEY);
   if (!appId || !apiKeyId || (!privateKey.ok && privateKey.problem === "missing")) {
     return NextResponse.json({ error: "خدمة الحصص الآمنة لم تُربط بعد. يرجى التواصل مع إدارة المنصة." }, { status: 503 });

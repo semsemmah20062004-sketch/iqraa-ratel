@@ -4,6 +4,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin";
+import { normalizeJaasAppId, normalizeJaasKeyId } from "@/lib/jaas-token";
 import { parseYoutubeId } from "@/lib/youtube";
 import { isUuid } from "@/lib/validation";
 
@@ -241,8 +242,8 @@ export async function saveLiveSessionAction(fd: FormData) {
       throw new Error("اختر نوع الحصة.");
     }
 
-    const jaasAppId = process.env.JAAS_APP_ID?.trim();
-    const jaasApiKeyId = process.env.JAAS_API_KEY_ID?.trim();
+    const jaasAppId = normalizeJaasAppId(process.env.JAAS_APP_ID);
+    const jaasApiKeyId = normalizeJaasKeyId(jaasAppId, process.env.JAAS_API_KEY_ID);
     const jaasPrivateKey = process.env.JAAS_PRIVATE_KEY?.trim();
     if (!jaasAppId || !/^vpaas-magic-cookie-[a-z0-9-]+$/i.test(jaasAppId) || !jaasApiKeyId || !jaasPrivateKey) {
       throw new Error("إعداد غرفة الحصص غير مكتمل. يلزم ضبط JAAS_APP_ID وJAAS_API_KEY_ID وJAAS_PRIVATE_KEY في Vercel قبل إنشاء الحصص.");
