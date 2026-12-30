@@ -344,3 +344,44 @@ export async function restoreLiveSessionAction(fd: FormData) {
   revalidatePath(`/live/${id}`);
   revalidatePath("/dashboard");
 }
+
+
+/** إغلاق حصة مباشرة انتهى وقتها وتسجيلها كمكتملة. لا يعمل قبل انتهاء وقت الحصة. */
+export async function completeLiveSessionAction(fd: FormData) {
+  const { supabase } = await requireAdmin();
+  const id = String(fd.get("id") ?? "");
+  if (!isUuid(id)) {
+    throw new Error("رقم الحصة غير صالح.");
+  }
+
+  const { data: session, error: readError } = await supabase
+    .from("live_sessions")
+    .select("id,starts_at,duration_minutes,status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (readError) throw new Error("تعذّر قراءة بيانات الحصة. حدّث الصفحة وحاول مرة أخرى.");
+  if (!session) throw new Error("هذه الحصة غير موجودة.");
+  if (session.status !== "scheduled") throw new Error("هذه الحصة ليست مجدولة، فقد أُغلقت أو أُلغيت من قبل.");
+
+  const endsAt = new Date(session.starts_at).getTime() + Number(session.duration_minutes ?? 0) * 60_000;
+  if (Date.now() < endsAt) throw new Error("لا يمكن إغلاق حصة لم ينتهِ وقتها بعد.");
+
+  const { data, error } = await supabase
+    .from("live_sessions")
+    .update({ status: "completed" })
+    .eq("id", id)
+    .eq("status", "scheduled")
+    .select("id")
+    .maybeSingle();
+
+  if (error) throw new Error("تعذّر إغلاق الحصة. حدّث الصفحة وحاول مرة أخرى.");
+  if (!data) throw new Error("تغيّرت حالة الحصة بالفعل. حدّث الصفحة.");
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/lessons");
+  revalidatePath("/admin/lessons/live");
+  revalidatePath("/live");
+  revalidatePath(`/live/${id}`);
+  revalidatePath("/dashboard");
+}

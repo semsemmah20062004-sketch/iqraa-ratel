@@ -32,7 +32,8 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
   const closesAt = startsAt + (Number(session.duration_minutes) + 30) * 60 * 1000;
   const now = Date.now();
   const isCancelled = session.status === "cancelled";
-  const canEnter = !isCancelled && (isAdmin || (session.published && now >= opensAt && now <= closesAt));
+  const isCompleted = session.status === "completed";
+  const canEnter = !isCancelled && !isCompleted && (isAdmin || (session.published && now >= opensAt && now <= closesAt));
 
   let isJaasRoom = false;
   try {
@@ -52,7 +53,8 @@ export default async function LiveSessionRoom({ params }: { params: Promise<{ id
             <p><strong>موعد الحصة:</strong> {new Date(session.starts_at).toLocaleString("ar-EG", { dateStyle: "full", timeStyle: "short", timeZone: "Africa/Cairo" })}</p>
             <p><strong>المدة:</strong> {session.duration_minutes} دقيقة</p>
             {isCancelled && <div role="status" className="form-error" style={{ marginTop: "1rem" }}><strong>هذه الحصة ملغاة.</strong>{session.cancel_reason ? ` سبب الإلغاء: ${session.cancel_reason}` : " لن يكون الدخول إلى غرفة الحصة متاحًا."}</div>}
-            {!canEnter && !isCancelled && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
+            {isCompleted && <div role="status" className="form-info" style={{ marginTop: "1rem" }}><strong>انتهت هذه الحصة.</strong> لم يعد الدخول إلى غرفة الحصة متاحًا.</div>}
+            {!canEnter && !isCancelled && !isCompleted && <p className="muted" style={{ marginTop: "1rem" }}>زر الدخول سيتاح قبل موعد الحصة بعشر دقائق، ويظل متاحاً حتى نصف ساعة بعد انتهائها.</p>}
             {!session.published && isAdmin && <p className="muted">هذه الحصة غير منشورة للطلاب.</p>}
           </div>
           {canEnter && isJaasRoom ? (

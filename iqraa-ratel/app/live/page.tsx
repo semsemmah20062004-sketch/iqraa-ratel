@@ -33,7 +33,7 @@ export default async function LiveSessionsPage() {
               <p>المدة: {session.duration_minutes} دقيقة</p>
               {session.status === "cancelled" && <p className="form-error">الحصة ملغاة{session.cancel_reason ? `: ${session.cancel_reason}` : ""} — لا يمكن الدخول إليها.</p>}
               {!session.published && profile?.role === "admin" && <p className="muted">غير منشورة للطلاب</p>}
-              {session.status === "cancelled" ? <span className="muted">تم إلغاء الحصة</span> : <Link href={`/live/${session.id}`} className="btn btn-green btn-sm">{profile?.role === "admin" ? "فتح غرفة المعلمة" : "تفاصيل الحصة والدخول"}</Link>}
+              {session.status === "cancelled" ? <span className="muted">تم إلغاء الحصة</span> : session.status === "completed" ? <span className="muted">انتهت الحصة</span> : <Link href={`/live/${session.id}`} className="btn btn-green btn-sm">{profile?.role === "admin" ? "فتح غرفة المعلمة" : "تفاصيل الحصة والدخول"}</Link>}
             </article>
           ))}
         </div>
