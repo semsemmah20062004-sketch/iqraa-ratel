@@ -1,6 +1,7 @@
 import { createSign } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { loadJaasPrivateKey } from "@/lib/jaas-key";
 import { isUuid } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -50,9 +51,18 @@ export async function GET(
 
   const appId = process.env.JAAS_APP_ID?.trim();
   const apiKeyId = process.env.JAAS_API_KEY_ID?.trim();
-  const privateKey = process.env.JAAS_PRIVATE_KEY?.replace(/\\r\\n/g, "\n").replace(/\\n/g, "\n").replace(/\\r/g, "\n").trim();
-  if (!appId || !apiKeyId || !privateKey) {
+  const privateKey = loadJaasPrivateKey(process.env.JAAS_PRIVATE_KEY);
+  if (!appId || !apiKeyId || (!privateKey.ok && privateKey.problem === "missing")) {
     return NextResponse.json({ error: "خدمة الحصص الآمنة لم تُربط بعد. يرجى التواصل مع إدارة المنصة." }, { status: 503 });
+  }
+  if (!privateKey.ok) {
+    // القيمة موجودة لكنها ليست مفتاحًا صالحًا. السبب آمن للتسجيل: لا يحتوي أي
+    // جزء من المفتاح، فقط نوع الخلل (ناقص، مقتبس، مقطوع، ليس مفتاحًا خاصًا…).
+    console.error("JaaS private key rejected:", privateKey.problem, "-", privateKey.detail);
+    return NextResponse.json(
+      { error: "تعذّر إنشاء تصريح دخول آمن للحصة. إعداد مفتاح JaaS في Vercel يحتاج مراجعة.", code: privateKey.problem },
+      { status: 500 }
+    );
   }
 
   const { data: meeting } = await supabase
@@ -111,7 +121,7 @@ export async function GET(
     const signer = createSign("RSA-SHA256");
     signer.update(unsigned);
     signer.end();
-    const signature = signer.sign(privateKey).toString("base64url");
+    const signature = signer.sign(privateKey.pem).toString("base64url");
     return NextResponse.json(
       { jwt: `${unsigned}.${signature}`, roomName, appId },
       { headers: { "Cache-Control": "no-store, private" } }
