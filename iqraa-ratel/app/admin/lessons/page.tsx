@@ -7,7 +7,8 @@ const tile = "group rounded-3xl border border-[#e5dcc8] bg-white p-7 shadow-sm t
 export default async function AdminLessonsHome() {
   const { supabase } = await requireAdmin();
   const [{ count: sessionsCount }, { count: videosCount }, { count: packagesCount }] = await Promise.all([
-    supabase.from("live_sessions").select("id", { count: "exact", head: true }),
+    supabase.from("live_sessions").select("id", { count: "exact", head: true })
+      .eq("status", "scheduled").gte("starts_at", new Date().toISOString()),
     supabase.from("videos").select("id", { count: "exact", head: true }),
     supabase.from("packages").select("id", { count: "exact", head: true }).eq("active", true),
   ]);
@@ -18,9 +19,9 @@ export default async function AdminLessonsHome() {
         <h1 className="mb-3 text-3xl font-bold sm:text-4xl">إدارة الدروس</h1>
         <p className="mb-0 max-w-2xl text-sm leading-7 text-white/80">اختر القسم الذي تريد العمل عليه. كل مهمة لها صفحة مستقلة وخطوات واضحة.</p>
         <div className="mt-7 grid grid-cols-3 gap-3 text-center">
-          <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{sessionsCount ?? 0}</strong><span className="text-xs text-white/80">حصة مباشرة</span></div>
+          <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{sessionsCount ?? 0}</strong><span className="text-xs text-white/80">حصة قادمة</span></div>
           <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{videosCount ?? 0}</strong><span className="text-xs text-white/80">درس مسجل</span></div>
-          <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{packagesCount ?? 0}</strong><span className="text-xs text-white/80">باقة مفعّلة</span></div>
+          <div className="rounded-2xl bg-white/10 p-3"><strong className="block text-2xl text-[#e3c995]">{packagesCount ?? 0}</strong><span className="text-xs text-white/80">باقة متاحة</span></div>
         </div>
       </header>
       <section className="grid gap-5 md:grid-cols-2">

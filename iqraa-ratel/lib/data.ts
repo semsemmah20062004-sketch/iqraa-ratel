@@ -62,3 +62,13 @@ export function groupPackages(list: DbPackage[]) {
     items: list.filter((p) => p.category === c),
   })).filter((g) => g.items.length > 0);
 }
+
+/** صيغة عربية سليمة لعدد الدروس: درس واحد / درسان / 8 دروس / 15 درسًا. */
+export function lessonsLabel(count: number): string {
+  const n = Math.max(0, Math.round(count));
+  if (n === 0) return "بدون دروس";
+  if (n === 1) return "درس واحد";
+  if (n === 2) return "درسان";
+  if (n <= 10) return `${n} دروس`;
+  return `${n} درسًا`;
+}

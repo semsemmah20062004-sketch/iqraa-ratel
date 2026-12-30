@@ -11,7 +11,9 @@ export default async function AdminLiveSessionsPage({ searchParams }: { searchPa
     .select("id,title,description,starts_at,duration_minutes,published,status,cancel_reason,cancelled_at")
     .order("starts_at", { ascending: true });
   const rows = sessions ?? [];
-  const upcoming = rows.filter((s) => s.status === "scheduled");
+  const now = Date.now();
+  // "القادمة" تعني ما لم يبدأ بعد فقط، حتى لا تُحسب حصص مضى وقتها ضمن القادمة.
+  const upcoming = rows.filter((s) => s.status === "scheduled" && new Date(s.starts_at).getTime() >= now);
   const cancelled = rows.filter((s) => s.status === "cancelled");
   const completed = rows.filter((s) => s.status === "completed");
   return (

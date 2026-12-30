@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import PageHero from "@/components/PageHero";
 import { createClient } from "@/lib/supabase/server";
+import { lessonsLabel } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
@@ -40,7 +41,7 @@ export default async function CoursesPage() {
             {course.cover_url ? <img src={course.cover_url} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 8, marginBottom: "1rem" }} /> : null}
             <h2>{course.title}</h2>
             {course.description ? <p>{course.description}</p> : null}
-            <p className="muted" style={{ marginTop: ".75rem" }}>{Number(course.lessons_count)} درس · {durationLabel(Number(course.total_seconds))}</p>
+            <p className="muted" style={{ marginTop: ".75rem" }}>{lessonsLabel(Number(course.lessons_count))} · {durationLabel(Number(course.total_seconds))}</p>
             <p style={{ fontSize: "1.2rem", fontWeight: 700, color: "var(--gold-deep)" }}>{Number(course.price_egp)} جنيه</p>
             <div style={{ display: "flex", flexWrap: "wrap", gap: ".6rem", marginTop: "1rem" }}>
               <Link className="btn btn-outline btn-sm" href={`/courses/${encodeURIComponent(course.slug)}`}>تفاصيل الكورس</Link>

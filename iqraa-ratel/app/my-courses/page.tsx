@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import PageHero from "@/components/PageHero";
 import { createClient } from "@/lib/supabase/server";
+import { lessonsLabel } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "كورساتي", robots: { index: false, follow: false } };
@@ -33,8 +34,8 @@ export default async function MyCoursesPage() {
         const percent = total ? Math.min(100, Math.round(done / total * 100)) : 0;
         return <article key={course.id} className="framed">
           {course.cover_url && <img src={course.cover_url} alt="" loading="lazy" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 8, marginBottom: "1rem" }} />}
-          <h3>{course.title}</h3><p className="muted">{total} درس</p>
-          <p><strong>تقدمك:</strong> {done} من {total} درس ({percent}%)</p>
+          <h3>{course.title}</h3><p className="muted">{lessonsLabel(total)}</p>
+          <p><strong>تقدمك:</strong> {done} من {lessonsLabel(total)} ({percent}%)</p>
           <div aria-label={`نسبة إكمال الكورس ${percent}%`} style={{ height: 8, borderRadius: 99, background: "#e8eee8", overflow: "hidden", margin: ".5rem 0 1rem" }}><div style={{ width: `${percent}%`, height: "100%", background: "#175242" }} /></div>
           <Link href={`/courses/${encodeURIComponent(course.slug)}`} className="btn btn-green btn-sm">مشاهدة الكورس</Link>
         </article>;

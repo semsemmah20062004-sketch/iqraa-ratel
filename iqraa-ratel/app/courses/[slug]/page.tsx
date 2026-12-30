@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import PageHero from "@/components/PageHero";
 import CourseLessonPlayer from "@/components/CourseLessonPlayer";
 import { createClient } from "@/lib/supabase/server";
+import { lessonsLabel } from "@/lib/data";
 
 export const dynamic = "force-dynamic";
 
@@ -57,7 +58,7 @@ export default async function CourseDetails({ params }: { params: Promise<{ slug
       <div className="container">
         {course.cover_url ? <img src={course.cover_url} alt="" style={{ width: "100%", maxHeight: 360, objectFit: "cover", borderRadius: 10, marginBottom: "1.5rem" }} /> : null}
         <div className="framed" style={{ marginBottom: "1.5rem" }}>
-          <p><strong>{Number(course.lessons_count)} درس</strong> · <strong>{Number(course.price_egp)} جنيه</strong></p>
+          <p><strong>{lessonsLabel(Number(course.lessons_count))}</strong> · <strong>{Number(course.price_egp)} جنيه</strong></p>
           {course.owned ? <p className="form-info">اشتراكك في هذا الكورس فعّال. يمكنك مشاهدة الدروس المتاحة أدناه.</p> : <>
             <p className="muted">يمكنك مشاهدة عناوين الدروس، ويُفتح الفيديو بعد الاشتراك وموافقة المعلمة على الدفع.</p>
             {course.package_id ? <Link className="btn btn-green" href={user ? `/payment?package=${course.package_id}` : `/login?next=${encodeURIComponent(`/payment?package=${course.package_id}`)}`}>اشترك في الكورس</Link> : <p className="muted">الاشتراك غير متاح حاليًا لهذا الكورس.</p>}
