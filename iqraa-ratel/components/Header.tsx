@@ -3,6 +3,7 @@ import Link from "next/link";
 import Logo from "./Logo";
 import { NAV } from "@/lib/site";
 import { createClient } from "@/lib/supabase/server";
+import MobileNavigation from "./MobileNavigation";
 
 export default async function Header() {
   const supabase = await createClient();
@@ -63,33 +64,12 @@ export default async function Header() {
           )}
         </div>
 
-        <details className="nav-mobile">
-          <summary aria-label="القائمة">
-            <span /><span /><span />
-          </summary>
-          <div className="nav-mobile-panel">
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href}>
-                {n.label}
-              </Link>
-            ))}
-            {user ? (
-              <>
-                <Link href={dashboardHref}>{displayName}</Link>
-                <form action="/auth/signout" method="post">
-                  <button type="submit">تسجيل الخروج</button>
-                </form>
-              </>
-            ) : (
-              <>
-                <Link href="/login">تسجيل الدخول</Link>
-                <Link href="/signup" className="btn btn-gold">
-                  إنشاء حساب
-                </Link>
-              </>
-            )}
-          </div>
-        </details>
+        <MobileNavigation
+          items={NAV}
+          dashboardHref={dashboardHref}
+          displayName={displayName}
+          signedIn={Boolean(user)}
+        />
       </div>
     </header>
   );
