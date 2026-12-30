@@ -2,6 +2,7 @@ import { createSign } from "node:crypto";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { loadJaasPrivateKey } from "@/lib/jaas-key";
+import { buildJaasClaims, parseJaasRoom } from "@/lib/jaas-token";
 import { isUuid } from "@/lib/validation";
 
 export const runtime = "nodejs";
@@ -73,13 +74,9 @@ export async function GET(
   if (!meeting?.url) return NextResponse.json({ error: "لم يتم إعداد غرفة لهذه الحصة." }, { status: 404 });
 
   let roomName = "";
+  let roomClaim = "";
   try {
-    const url = new URL(meeting.url);
-    const parts = url.pathname.split("/").filter(Boolean);
-    if (url.protocol !== "https:" || url.hostname !== "8x8.vc" || parts.length !== 2 || parts[0] !== appId) {
-      throw new Error("Invalid meeting room");
-    }
-    roomName = parts.join("/");
+    ({ roomName, roomClaim } = parseJaasRoom(meeting.url, appId));
   } catch {
     return NextResponse.json({ error: "إعداد غرفة الحصة غير صحيح." }, { status: 500 });
   }
@@ -90,31 +87,19 @@ export async function GET(
   // هامشاً، بحد أقصى 6 ساعات، وبحد أدنى 10 دقائق.
   const lessonMinutes = Math.max(1, Number(session.duration_minutes) || 30);
   const tokenLifetimeSeconds = Math.min(6 * 60, Math.max(10, lessonMinutes + 60)) * 60;
-  const kid = apiKeyId.startsWith(`${appId}/`) ? apiKeyId : `${appId}/${apiKeyId}`;
-  const header = { alg: "RS256", typ: "JWT", kid };
-  const payload = {
-    aud: "jitsi",
-    iss: "chat",
-    sub: appId,
-    room: roomName,
-    nbf: nowSeconds - 10,
-    exp: nowSeconds + tokenLifetimeSeconds,
-    context: {
-      user: {
-        id: user.id,
-        name: profile?.full_name || user.email || "طالب اقرأ ورتّل",
-        email: user.email || "",
-        moderator: isAdmin ? "true" : "false",
-      },
-      features: {
-        livestreaming: false,
-        recording: false,
-        transcription: false,
-        "outbound-call": false,
-      },
-      room: { regex: false },
+  const { header, payload } = buildJaasClaims({
+    appId,
+    apiKeyId,
+    roomClaim,
+    user: {
+      id: user.id,
+      name: profile?.full_name || user.email || "طالب اقرأ ورتّل",
+      email: user.email || "",
+      moderator: isAdmin,
     },
-  };
+    nowSeconds,
+    lifetimeSeconds: tokenLifetimeSeconds,
+  });
 
   const unsigned = `${base64url(header)}.${base64url(payload)}`;
   try {
