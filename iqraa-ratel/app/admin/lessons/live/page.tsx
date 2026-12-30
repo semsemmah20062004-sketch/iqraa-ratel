@@ -31,7 +31,7 @@ export default async function AdminLiveSessionsPage({ searchParams }: { searchPa
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص المكتملة</p><strong className="text-2xl text-[#175242]">{completed.length}</strong></div>
           <div className="rounded-2xl border border-[#e5dcc8] bg-white p-4"><p className="mb-1 text-sm text-gray-500">الحصص الملغاة</p><strong className="text-2xl text-[#9a4b37]">{cancelled.length}</strong></div>
         </div>
-        {pastOpen > 0 && <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">لديك {pastOpen} حصة مجدولة مضى وقتها ولم تُغلق بعد. سجّليها كمكتملة من البطاقات أدناه حتى تعكس القوائم حالتها الحقيقية.</div>}
+        {pastOpen > 0 && <div role="status" className="rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-semibold text-amber-900">عدد الحصص المجدولة التي مضى وقتها ولم تُغلق بعد: {pastOpen}. سجّليها كمكتملة من البطاقات أدناه حتى تعكس القوائم حالتها الحقيقية.</div>}
         {rows.length === 0 && <div className="rounded-2xl border border-dashed border-[#d8c9a7] bg-white p-10 text-center"><p className="mb-2 text-lg font-bold text-[#173d31]">لسه مفيش حصص مضافة</p><p className="mb-5 text-sm text-gray-500">ابدأ بإضافة أول حصة مباشرة.</p><Link href="/admin/lessons/live/new" className="inline-flex rounded-xl bg-[#175242] px-6 py-3 font-bold text-white">إضافة أول حصة</Link></div>}
         {rows.length > 0 && <div className="grid gap-4 md:grid-cols-2">{rows.map((s) => {
           const isCancelled = s.status === "cancelled";
