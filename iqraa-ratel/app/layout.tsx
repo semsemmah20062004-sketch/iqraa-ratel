@@ -16,6 +16,7 @@ export const metadata: Metadata = {
   },
   description: SITE.description,
   applicationName: "اقرأ ورتّل",
+  verification: { google: "QlblroR7Mhf1OyT2qIKY0OVF1-Kc6AV9dMuiwVH-Y6c" },
   icons: { icon: "/icon.svg" },
   openGraph: {
     type: "website",
